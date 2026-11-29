@@ -775,7 +775,7 @@ const DATA = {
           start: "✓",
           growth: "✓",
           perspective: "✓",
-          virtual_number: "500 руб./мес",
+          virtual_number: "1 000 руб./мес",
         },
       },
       {
