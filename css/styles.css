@@ -57,6 +57,68 @@ label {
   color: var(--text-dark);
   margin-bottom: 2px;
 }
+.field-label-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.field-label-row label {
+  margin-bottom: 2px;
+}
+.restriction-tip {
+  position: relative;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  margin: 0 0 0 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #c0392b;
+  color: #fff;
+  font: 700 13px/20px Arial, sans-serif;
+  cursor: help;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+.restriction-tip:hover {
+  background: #a93226;
+}
+.restriction-tip::before {
+  content: "!";
+}
+.restriction-tip::after {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  z-index: 30;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 32px));
+  padding: 8px 10px;
+  border-radius: 5px;
+  background: #272727;
+  color: #fff;
+  content: attr(data-tooltip);
+  font: 12px/17px Roboto, Arial, sans-serif;
+  font-weight: 400;
+  text-align: left;
+  white-space: pre-line;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, 3px);
+  transition: opacity 120ms ease, transform 120ms ease, visibility 120ms;
+  pointer-events: none;
+}
+.restriction-tip:hover::after,
+.restriction-tip:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+.restriction-tip:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+}
 /* Выпадающие списки и поля ввода в едином стиле */
 input.qty {
   width: 100%;
@@ -207,13 +269,6 @@ button {
   border-radius: 16px;
   cursor: pointer;
 }
-/* Компактная кнопка удаления строки в итоговой таблице */
-button.row-remove {
-  padding: 2px 8px;
-  margin-left: 8px;
-  font-size: 14px;
-  line-height: 1;
-}
 button:hover {
   background: #e8662a;
   border-color: #000;
@@ -294,10 +349,6 @@ td:first-child input.qty {
   width: 52px;
   padding: 3px 4px;
   text-align: center;
-}
-.profile-param-label {
-  display: inline-block;
-  margin-right: 2px;
 }
 .include-radio {
   width: 14px;
@@ -432,13 +483,6 @@ label.checkbox-chip input[type="checkbox"] {
 label.checkbox-chip input[type="checkbox"]:checked {
   accent-color: var(--orange);
 }
-.total {
-  font-family: Raleway, Arial, sans-serif;
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--text-dark);
-  margin-top: 12px;
-}
 /* Скрытие столбцов скидок когда чекбокс "Показать скидки" не отмечен */
 body.hide-discounts th:nth-child(4),
 body.hide-discounts td:nth-child(4),
@@ -539,9 +583,20 @@ body .once-col {
   white-space: normal;
 }
 /* Подсветка подсказки при наведении мыши и выборе стрелками */
-.suggest-list li:hover,
+.suggest-list li:hover:not(.suggest-heading),
 .suggest-list li.active {
   background: var(--orange-soft);
   color: var(--text-dark);
   font-weight: 600;
+}
+.suggest-list li.suggest-heading {
+  margin: 8px 6px 2px;
+  padding: 4px 12px;
+  color: var(--text-muted);
+  background: transparent;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: default;
 }

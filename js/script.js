@@ -1,3 +1,27 @@
+
+function renderedVatsRows(cur, tgt) {
+  const indexes = [0];
+  if (product === "vats" && [cur, tgt].some((tariff) => tariff.startsWith("bundle_"))) {
+    VATS_DATA.rows.forEach((row, index) => {
+      if (
+        row.parameter.startsWith("SIM-карты") ||
+        row.parameter === "Виртуальный городской номер (бесплатно для Т2)"
+      ) indexes.push(index);
+    });
+  }
+  if (product === "vats" && [cur, tgt].includes("virtual_number")) {
+    VATS_DATA.rows.forEach((row, index) => {
+      if (row.parameter === "Виртуальный городской номер 495 или 499 (бесплатно)") {
+        indexes.push(index);
+      }
+    });
+  }
+  selected.forEach((index) => {
+    if (!indexes.includes(index)) indexes.push(index);
+  });
+  return indexes;
+}
+
 // Функции, которые выбраны по умолчанию при открытии ВАТС
 const DEFAULT_FEATURES = [
   "Безлимитная запись разговоров",
@@ -8,7 +32,10 @@ const DEFAULT_FEATURES = [
 // Услуги, которые выбраны по умолчанию при открытии КЦ
 const DEFAULT_KC_FEATURES = ["Доп.лицензия"];
 
-// Текущий продукт и индексы выбранных строк ВАТС из DATA
+// Возвращает данные выбранного продукта
+const productData = (prod) => (prod === "kc" ? KC_DATA : VATS_DATA);
+
+// Текущий продукт и индексы выбранных строк ВАТС
 let product = "vats";
 let selected = [];
 // Количества дополнительных услуг текущего тарифа; количества КЦ хранятся отдельно
@@ -49,6 +76,9 @@ const NUMBER_RULES = {
   growth: { limit: 30, included: 10, fee: 150 },
   perspective: { limit: Infinity, included: Infinity, fee: 0 },
   virtual_number: { limit: 1, included: 1, fee: 0 },
+  bundle_basic: { limit: Infinity, included: 1, fee: 0 },
+  bundle_extended: { limit: Infinity, included: 1, fee: 0 },
+  bundle_maximum: { limit: Infinity, included: 1, fee: 0 },
 };
 
 // Дополнительные услуги для поиска ВАТС; ключ определяет поле количества в qtys
@@ -98,6 +128,10 @@ const hasVats2Tariff = (cur, tgt) =>
 
 const DEFAULT_PROFILE_TARIFFS = new Set(["start", "growth", "perspective"]);
 const INTEGRATION_PARAM = "Интеграция Битрикс24 / amoCRM";
+const YCLIENTS_INTEGRATION_PARAM = "Интеграция YCLIENTS / retailCRM";
+const isVersionedIntegration = (parameter) =>
+  parameter === INTEGRATION_PARAM || parameter === YCLIENTS_INTEGRATION_PARAM;
+const integrationVersionKey = (parameter, column) => `${parameter}:${column}`;
 const integrationVersions = {};
 const profileQtys = { current: 0, target: 0 };
 
@@ -109,7 +143,7 @@ function applyDefaultProfile(cur, tgt) {
   ) {
     return;
   }
-  const profileIndex = DATA.vats.rows.findIndex(
+  const profileIndex = VATS_DATA.rows.findIndex(
     (r) => r.parameter === PROFILE_PARAM,
   );
   if (profileIndex >= 0 && !selected.includes(profileIndex)) {
@@ -167,7 +201,7 @@ function renderChips() {
     );
   });
   selected.forEach((idx) => {
-    const parameter = DATA[product].rows[idx].parameter;
+    const parameter = productData(product).rows[idx].parameter;
     if (
       product === "vats" &&
       VATS2_INTEGRATION_PARAMS.has(parameter) &&
@@ -185,7 +219,7 @@ function renderChips() {
 
 // Строит основную таблицу сравнения ВАТС, строки номеров и профилей, а также итоги
 function render() {
-  const d = DATA[product];
+  const d = productData(product);
   const cur = $("current").value,
     tgt = isSingle() ? cur : $("target").value;
   $("colCur").textContent =
@@ -205,7 +239,7 @@ function render() {
     return td;
   };
   // Строки функций: суммируем руб./мес. для текущего и нового тарифа
-  [0, ...selected].forEach((idx) => {
+  renderedVatsRows(cur, tgt).forEach((idx) => {
     const r = d.rows[idx];
     if (
       product === "vats" &&
@@ -221,12 +255,8 @@ function render() {
         ? fmt(parsed.num * qtys.kcLicense) + " " + parsed.unit
         : value;
     };
-    // Битрикс24 / amoCRM: скидка текущего не применяется, если текущий тариф базовый (то же для нового)
-    const isBitrix = /Битрикс24/.test(r.parameter);
-    const noDiscC = isBitrix && cur === "basic",
-      noDiscT = isBitrix && tgt === "basic";
-    const pctC = noDiscC ? 0 : discPct(key + "c"),
-      pctT = noDiscT ? 0 : discPct(key + "t");
+    const pctC = discPct(key + "c"),
+      pctT = discPct(key + "t");
     const curT = discountText(licenseValue(rowValue(r, cur, "current")), pctC),
       tgtT = discountText(licenseValue(rowValue(r, tgt, "target")), pctT);
     const includeC = includePct(key + "c"),
@@ -240,6 +270,7 @@ function render() {
     if (includeC && pc && pc.unit === "руб./мес.") curSum += pc.num;
     if (includeT && pt && pt.unit === "руб./мес.") tgtSum += pt.num;
     const tr = document.createElement("tr");
+    tr.dataset.service = r.parameter;
     const first = document.createElement("td");
     first.textContent = show(
       isStorage(r) ? "Облачное хранилище" : r.parameter,
@@ -264,23 +295,23 @@ function render() {
     }
     tr.appendChild(first);
     tr.appendChild(
-      r.parameter === INTEGRATION_PARAM
-        ? integrationPriceCell(cur, "current", curT)
+      isVersionedIntegration(r.parameter)
+        ? integrationPriceCell(r.parameter, cur, "current", curT)
         : r.parameter === PROFILE_PARAM
-          ? profilePriceCell("current", curT)
+          ? profilePriceCell("current", curT, cur)
           : storagePriceCell(isStorage(r) ? cur : "", curT),
     );
     tr.appendChild(includeCell(key + "c"));
-    tr.appendChild(discountCell(key + "c", noDiscC));
+    tr.appendChild(discountCell(key + "c", false));
     tr.appendChild(
-      r.parameter === INTEGRATION_PARAM
-        ? integrationPriceCell(tgt, "target", tgtT)
+      isVersionedIntegration(r.parameter)
+        ? integrationPriceCell(r.parameter, tgt, "target", tgtT)
         : r.parameter === PROFILE_PARAM
-          ? profilePriceCell("target", tgtT)
+          ? profilePriceCell("target", tgtT, tgt)
           : storagePriceCell(isStorage(r) ? tgt : "", tgtT),
     );
     tr.appendChild(includeCell(key + "t"));
-    tr.appendChild(discountCell(key + "t", noDiscT));
+    tr.appendChild(discountCell(key + "t", false));
     const diff = document.createElement("td");
     diff.textContent = c.text;
     diff.className = c.cls;
@@ -343,9 +374,8 @@ function render() {
       const t = NUMBER_TYPES.find((x) => x.id === key);
       const isProfile = key === "profiles";
       const isDialog = key === "dialogs";
-      // Виртуальные мобильные номера: скидка не применяется
-      const kC = key === "nMobile" ? 1 : 1 - discPct("x" + key + "c") / 100;
-      const kT = key === "nMobile" ? 1 : 1 - discPct("x" + key + "t") / 100;
+      const kC = 1 - discPct("x" + key + "c") / 100;
+      const kT = 1 - discPct("x" + key + "t") / 100;
       const currentQty = t ? numberQty(t, "current") : 0;
       const targetQty = t ? numberQty(t, "target") : 0;
       const baseCur = isProfile
@@ -376,16 +406,21 @@ function render() {
       if (includePct("x" + key + "c")) extraOnceCur += onceCur;
       if (includePct("x" + key + "t")) extraOnceTgt += onceTgt;
       const curText = isProfile
-        ? fmt(dCur) + " руб./мес."
+        ? cur.startsWith("bundle_")
+          ? "без ограничений"
+          : fmt(dCur) + " руб./мес."
         : isDialog
           ? dialogText(dCur)
           : fmt(dCur) + " руб./мес.";
       const tgtText = isProfile
-        ? fmt(dTgt) + " руб./мес."
+        ? tgt.startsWith("bundle_")
+          ? "без ограничений"
+          : fmt(dTgt) + " руб./мес."
         : isDialog
           ? dialogText(dTgt)
           : fmt(dTgt) + " руб./мес.";
       const tr = document.createElement("tr");
+          tr.dataset.extraService = key;
       const first = document.createElement("td");
       const quantityInput = (column) => {
         const input = document.createElement("input");
@@ -407,21 +442,25 @@ function render() {
         return input;
       };
       if (isProfile || isDialog) {
-        const input = document.createElement("input");
-        input.className = "qty";
-        input.type = "text";
-        input.inputMode = "numeric";
-        input.id = "qty-" + key;
-        input.value = qtys[key];
-        input.oninput = (e) => {
-          e.target.value = e.target.value.replace(/\D/g, "");
-          qtys[key] = Math.floor(Number(e.target.value) || 0);
-          update();
-          const again = $(input.id);
-          again.focus();
-          again.setSelectionRange(again.value.length, again.value.length);
-        };
-        first.append(item.label + (isDialog ? " и доп. каналы: " : " × "), input);
+        if (isProfile && (cur.startsWith("bundle_") || tgt.startsWith("bundle_"))) {
+          first.textContent = item.label;
+        } else {
+          const input = document.createElement("input");
+          input.className = "qty";
+          input.type = "text";
+          input.inputMode = "numeric";
+          input.id = "qty-" + key;
+          input.value = qtys[key];
+          input.oninput = (e) => {
+            e.target.value = e.target.value.replace(/\D/g, "");
+            qtys[key] = Math.floor(Number(e.target.value) || 0);
+            update();
+            const again = $(input.id);
+            again.focus();
+            again.setSelectionRange(again.value.length, again.value.length);
+          };
+          first.append(item.label + (isDialog ? " и доп. каналы: " : " × "), input);
+        }
       } else {
         first.textContent = item.label;
       }
@@ -447,7 +486,7 @@ function render() {
         tr.appendChild(textCell(curText));
       }
       tr.appendChild(includeCell("x" + key + "c"));
-      tr.appendChild(discountCell("x" + key + "c", key === "nMobile"));
+      tr.appendChild(discountCell("x" + key + "c", false));
       if (!isProfile && !isDialog) {
         const targetCell = textCell(
           `${tgtText} (${fmt(onceTgt)} руб. разово)`,
@@ -458,7 +497,7 @@ function render() {
         tr.appendChild(textCell(tgtText));
       }
       tr.appendChild(includeCell("x" + key + "t"));
-      tr.appendChild(discountCell("x" + key + "t", key === "nMobile"));
+      tr.appendChild(discountCell("x" + key + "t", false));
       const onceDiff = onceTgt - onceCur;
       const monthlyDiff = compare(curText, tgtText);
       const c =
@@ -486,38 +525,95 @@ function render() {
 
   curSum += extraCur;
   tgtSum += extraTgt;
-  // Предупреждение о превышении включённых номеров и лимита тарифа
-  const numberWarnings = [
-    [cur, "current"],
-    [tgt, "target"],
-  ]
-    .map(([k, column]) => {
-      const n = numbersFor(k, column);
-      const rule = NUMBER_RULES[k];
-      if (n.exceeded)
-        return `На тарифе «${TARIFF_LABELS[k]}» допускается не более ${n.limit} номера (сейчас ${n.total}).`;
-      if (rule && n.total > rule.included && n.overFee > 0)
-        return `На тарифе «${TARIFF_LABELS[k]}» включено ${rule.included} номеров; сверх них каждый номер стоит +${rule.fee} руб./мес. (сейчас ${n.total}, доплата ${fmt(n.overFee)} руб./мес.).`;
-      return "";
-    })
-    .filter(Boolean);
-  const uniqueNumberWarnings = [...new Set(numberWarnings)];
-  if (
-    [
-      [cur, qtys.nMobile],
-      [tgt, targetNumberQtys.nMobile],
-    ].some(([tariff, qty]) => tariff === "virtual_number" && qty > 0)
-  ) {
-    uniqueNumberWarnings.push(
-      "На тарифе «Виртуальный номер» доступно подключение только городского номера.",
-    );
+  const addRestrictionTip = (cell, messages) => {
+    const warnings = [...new Set(messages)];
+    if (!warnings.length) return;
+    const button = document.createElement("button");
+    button.className = "restriction-tip";
+    button.type = "button";
+    button.dataset.tooltip = warnings.join("\n");
+    button.setAttribute("aria-label", warnings.join(" "));
+    cell.append(" ", button);
+  };
+  const visibleTariffs = isSingle()
+    ? [[cur, "current"]]
+    : [
+        [cur, "current"],
+        [tgt, "target"],
+      ];
+  const numberWarningsByColumn = { current: [], target: [] };
+  const serviceWarnings = new Map();
+  const t2Warnings = [];
+  visibleTariffs.forEach(([tariff, column]) => {
+    const warnings = numberWarningsByColumn[column];
+    const n = numbersFor(tariff, column);
+    const rule = NUMBER_RULES[tariff];
+    if (n.exceeded) {
+      warnings.push(
+        `На тарифе «${TARIFF_LABELS[tariff]}» допускается не более ${n.limit} номера (сейчас ${n.total}).`,
+      );
+    } else if (rule && n.total > rule.included && n.overFee > 0) {
+      warnings.push(
+        `На тарифе «${TARIFF_LABELS[tariff]}» включено ${rule.included} номеров; сверх них каждый номер стоит +${rule.fee} руб./мес. (сейчас ${n.total}, доплата ${fmt(n.overFee)} руб./мес.).`,
+      );
+    }
+    if (tariff.startsWith("bundle_")) {
+      t2Warnings.push(
+        `На тарифе «${TARIFF_LABELS[tariff]}» с SIM-картами T2 не работают схема IVR-меню, группы и последовательное распределение.`,
+      );
+    }
+    const mobileQty = column === "current" ? qtys.nMobile : targetNumberQtys.nMobile;
+    if (tariff === "virtual_number" && mobileQty > 0) {
+      serviceWarnings.set("nMobile", [
+        ...(serviceWarnings.get("nMobile") || []),
+        "На тарифе «Виртуальный номер» доступно подключение только городского номера.",
+      ]);
+    }
+  });
+
+  const numberQuantities = [qtys, targetNumberQtys];
+  NUMBER_TYPES.forEach(({ id }) => {
+    if (!extras.includes(id)) return;
+    const warnings = [
+      ...numberWarningsByColumn.current,
+      ...numberWarningsByColumn.target,
+      ...(serviceWarnings.get(id) || []),
+    ];
+    if (numberQuantities.some((quantities) => quantities[id] > 0)) {
+      serviceWarnings.set(id, [
+        ...(serviceWarnings.get(id) || []),
+        ...warnings,
+      ]);
+    }
+  });
+  serviceWarnings.forEach((warnings, key) => {
+    const row = body.querySelector(`tr[data-extra-service="${key}"]`);
+    if (row) addRestrictionTip(row.cells[0], warnings);
+  });
+
+  if (t2Warnings.length) {
+    const t2Services = new Set([
+      "Голосовое приветствие и схема обработки",
+      "Одноуровневое IVR",
+      "Многоуровневое IVR (до 4 уровней)",
+      "Кол-во групп обзвона",
+      "Последовательный / Случайный алгоритм",
+    ]);
+    body.querySelectorAll("tr[data-service]").forEach((row) => {
+      if (t2Services.has(row.dataset.service)) {
+        addRestrictionTip(row.cells[0], t2Warnings);
+      }
+    });
   }
-  if ([cur, tgt].includes("virtual_number")) {
-    uniqueNumberWarnings.push(
-      "К тарифу «Виртуальный номер» подключение КЦ недоступно.",
-    );
-  }
-  $("numbersWarn").textContent = uniqueNumberWarnings.join(" ");
+
+  const kcWarnings =
+    product === "vats" && visibleTariffs.some(([tariff]) => tariff === "virtual_number")
+      ? ["К тарифу «Виртуальный номер» подключение КЦ недоступно."]
+      : [];
+  const kcTip = $("kcRestriction");
+  kcTip.hidden = kcWarnings.length === 0;
+  kcTip.dataset.tooltip = kcWarnings.join("\n");
+  kcTip.setAttribute("aria-label", kcWarnings.join(" ") || "Ограничение подключения КЦ");
 
   // Итоговая строка с разницей в руб./мес.
   const diffSum = tgtSum - curSum;
@@ -567,16 +663,38 @@ function bindSuggest(inputId, listId, rowsFn, onEnter) {
   // Фильтрует по введённому тексту; пустое поле показывает весь список
   const show = () => {
     const q = input.value.trim().toLowerCase();
-    items = rowsFn().filter((r) => r.text.toLowerCase().includes(q));
+    const source = rowsFn();
+    if (!q) {
+      items = source;
+    } else {
+      items = [];
+      let heading = null;
+      let headingAdded = false;
+      source.forEach((row) => {
+        if (row.heading) {
+          heading = row;
+          headingAdded = false;
+        } else if (row.text.toLowerCase().includes(q)) {
+          if (heading && !headingAdded) {
+            items.push(heading);
+            headingAdded = true;
+          }
+          items.push(row);
+        }
+      });
+    }
     active = -1;
     list.replaceChildren(
       ...items.map((r, i) => {
         const li = document.createElement("li");
         li.textContent = r.text;
-        li.onmousedown = (e) => {
-          e.preventDefault();
-          pick(i);
-        };
+        li.classList.toggle("suggest-heading", Boolean(r.heading));
+        if (r.heading) li.setAttribute("aria-disabled", "true");
+        else
+          li.onmousedown = (e) => {
+            e.preventDefault();
+            pick(i);
+          };
         return li;
       }),
     );
@@ -600,6 +718,10 @@ function bindSuggest(inputId, listId, rowsFn, onEnter) {
       e.preventDefault();
       active =
         (active + (e.key === "ArrowDown" ? 1 : -1) + lis.length) % lis.length;
+      while (lis[active]?.classList.contains("suggest-heading")) {
+        active =
+          (active + (e.key === "ArrowDown" ? 1 : -1) + lis.length) % lis.length;
+      }
       [...lis].forEach((li, i) => li.classList.toggle("active", i === active));
     } else if (e.key === "Escape") {
       hide();
@@ -608,14 +730,69 @@ function bindSuggest(inputId, listId, rowsFn, onEnter) {
   return hide;
 }
 
+const SERVICE_CATEGORIES = [
+  "Номера",
+  "Интеграции",
+  "Коллтрекинг",
+  "Сотрудники",
+  "Звонки",
+];
+
+function serviceCategory(text) {
+  const lower = text.toLowerCase();
+  const integrations = [
+    "1с: управление торговлей",
+    "elma365 / creatio",
+    "bpmsoft (с ндс)",
+    "адресная книга g suite (google)",
+  ];
+  if (integrations.some((name) => lower === name))
+    return "Интеграции";
+  if (
+    lower.includes("коллтрекинг") ||
+    lower.includes("сквозная аналит") ||
+    lower.includes("мультиканальная аналит")
+  )
+    return "Коллтрекинг";
+  if (
+    lower.includes("интегра") ||
+    lower.includes("api-модуль") ||
+    lower.includes("вебхук") ||
+    lower.includes("ldap") ||
+    lower.includes("g-suite")
+  )
+    return "Интеграции";
+  if (
+    lower === "3 базовые роли" ||
+    lower.includes("сотрудник") ||
+    lower.includes("пользователь") ||
+    lower.includes("роль") ||
+    lower.includes("участник") ||
+    lower.includes("лиценз")
+  )
+    return "Сотрудники";
+  if (
+    lower.includes("номер") ||
+    lower.includes("sim-карт") ||
+    lower.includes("канал")
+  )
+    return "Номера";
+  return "Звонки";
+}
+
 // Список ещё не добавленных функций продукта для подсказок
 function featureRows(prod, selectedRows) {
-  const rows = DATA[prod].rows
+  const rows = productData(prod).rows
     .map((r, idx) => ({ text: r.parameter, idx }))
     .filter(
       (row) =>
         row.idx > 0 &&
         !selectedRows.includes(row.idx) &&
+        ![
+          "SIM-карты (для Т2)",
+          "Виртуальный городской номер (бесплатно для Т2)",
+          "Виртуальный городской номер 495 или 499 (бесплатно)",
+        ].includes(row.text) &&
         (prod !== "vats" ||
           !VATS2_INTEGRATION_PARAMS.has(row.text) ||
           hasVats2Tariff(
@@ -629,7 +806,18 @@ function featureRows(prod, selectedRows) {
     (item) => ({ text: item.text, extra: item.key }),
   );
   if (!packageOn) extraRows.unshift({ text: PACKAGE_LABEL, extra: "package" });
-  return rows.concat(extraRows);
+
+  const grouped = rows.concat(extraRows).reduce((result, row) => {
+    const category = serviceCategory(row.text);
+    (result[category] ??= []).push(row);
+    return result;
+  }, {});
+
+  return SERVICE_CATEGORIES.flatMap((category) =>
+    grouped[category]?.length
+      ? [{ text: category, heading: true }, ...grouped[category]]
+      : [],
+  );
 }
 
 // Добавляет функцию из поля ввода в список по точному названию и перерисовывает
@@ -652,14 +840,14 @@ function addFeature(inputId, prod, list, rerender) {
     rerender();
     return;
   }
-  const idx = DATA[prod].rows.findIndex(
+  const idx = productData(prod).rows.findIndex(
     (r, i) => i > 0 && r.parameter.toLowerCase() === text,
   );
   if (idx < 0) return;
   if (!list.includes(idx)) {
     list.push(idx);
     // Для КЦ при добавлении "Доп.лицензия" устанавливаем количество по умолчанию на 0
-    if (prod === "kc" && DATA[prod].rows[idx].parameter === "Доп.лицензия") {
+    if (prod === "kc" && productData(prod).rows[idx].parameter === "Доп.лицензия") {
       if (list === kcState.selected) kcState.qty[idx] = 0;
       else qtys.kcLicense = 0;
     }
@@ -676,6 +864,7 @@ function tariffOptions(tariffs) {
   const groups = [
     { label: "Публичные", tariffs: ["basic", "extended", "maximum", "virtual_number"] },
     { label: "Непубличные", tariffs: ["start", "growth", "perspective"] },
+    { label: "Бандл с Т2", tariffs: ["bundle_basic", "bundle_extended", "bundle_maximum"] },
   ];
 
   return groups.flatMap(({ label, tariffs: groupTariffs }) => {
@@ -691,7 +880,7 @@ function tariffOptions(tariffs) {
 
 // Заполняет выбор тарифов ВАТС, выбирает функции по умолчанию и запускает первую отрисовку
 function init() {
-  const d = DATA[product];
+  const d = productData(product);
   $("current").replaceChildren(...tariffOptions(d.tariffs));
   $("target").replaceChildren(...tariffOptions(d.tariffs));
   $("target").value = product === "vats" ? "extended" : d.tariffs[1];
@@ -762,7 +951,7 @@ $("add").onclick = () => addFeature("feature", product, selected, update);
 // Восстанавливает набор услуг основного блока, выбранный по умолчанию
 $("clearServices").onclick = () => {
   const defaultFeatures = product === "kc" ? DEFAULT_KC_FEATURES : DEFAULT_FEATURES;
-  selected = DATA[product].rows
+  selected = productData(product).rows
     .map((row, index) => ({ row, index }))
     .filter(
       ({ row, index }) =>
@@ -901,21 +1090,34 @@ function storageExtraCost(tariff, gb) {
 }
 // Значение строки для тарифа; для хранилища с ценой (руб.) - цена выбранного объёма
 function rowValue(r, tariff, column = "current") {
-  if (r.parameter === PROFILE_PARAM && !isUnavailable(r.values[tariff]))
-    return (
-      fmt(round2(profilePrice(tariff) * profileQtys[column])) + " руб./мес."
-    );
-  if (r.parameter === INTEGRATION_PARAM)
-    return integrationVersions[column] === "extended"
-      ? r.extendedValues[tariff]
-      : r.values[tariff];
-  if (!isStorage(r)) return r.values[tariff];
-  if (!VATS2_STORAGE_INCLUDED[tariff] && !/руб/.test(r.values[tariff]))
-    return r.values[tariff];
+  const standardTariff = standardTariffForBundle(tariff);
+  const value = r.values[tariff] ?? r.values[standardTariff];
+  if (value == null) return "—";
+  if (r.parameter === PROFILE_PARAM) {
+    if (tariff.startsWith("bundle_")) return "без ограничений";
+    if (!isUnavailable(value))
+      return (
+        fmt(round2(profilePrice(tariff) * profileQtys[column])) + " руб./мес."
+      );
+  }
+  if (isVersionedIntegration(r.parameter)) {
+    const versionKey = integrationVersionKey(r.parameter, column);
+    const selectedVersion =
+      r.parameter === YCLIENTS_INTEGRATION_PARAM &&
+      ["extended", "maximum"].includes(tariff)
+        ? "extended"
+        : integrationVersions[versionKey] ?? "basic";
+    return selectedVersion === "extended"
+      ? r.extendedValues?.[tariff] ?? r.extendedValues?.[standardTariff] ?? value
+      : value;
+  }
+  if (!isStorage(r)) return value;
+  if (!VATS2_STORAGE_INCLUDED[standardTariff] && !/руб/.test(value))
+    return value;
   const gb =
     storageState[tariff] ??
-    (VATS2_STORAGE_INCLUDED[tariff] ? 0 : storageIncluded(tariff));
-  return fmt(storageExtraCost(tariff, gb)) + " руб./мес.";
+    (VATS2_STORAGE_INCLUDED[standardTariff] ? 0 : storageIncluded(standardTariff));
+  return fmt(storageExtraCost(standardTariff, gb)) + " руб./мес.";
 }
 // Выпадающий выбор объёма облачного хранилища в названии функции
 function storageSelect(tariff) {
@@ -948,14 +1150,30 @@ function storageSelect(tariff) {
   };
   return customSelect(sel);
 }
-function integrationVersionSelect(column) {
+function integrationVersionSelect(parameter, column) {
   const select = document.createElement("select");
-  select.id = "integration-version-" + column;
-  select.add(new Option("Базовая", "basic"));
-  select.add(new Option("Расширенная", "extended"));
-  select.value = integrationVersions[column] ?? "basic";
+  const versionKey = integrationVersionKey(parameter, column);
+  select.id = "integration-version-" + encodeURIComponent(parameter) + "-" + column;
+  const selectedTariff =
+    column === "current" ? $("current").value : $("target").value;
+  const yclientsExtendedIncluded =
+    parameter === YCLIENTS_INTEGRATION_PARAM &&
+    ["extended", "maximum"].includes(selectedTariff);
+  if (yclientsExtendedIncluded)
+    select.add(new Option("Расширенная", "extended"));
+  else {
+    select.add(new Option("Базовая", "basic"));
+    select.add(new Option("Расширенная", "extended"));
+  }
+  select.value =
+    parameter === YCLIENTS_INTEGRATION_PARAM &&
+    ["extended", "maximum"].includes(
+      column === "current" ? $("current").value : $("target").value,
+    )
+      ? "extended"
+      : integrationVersions[versionKey] ?? "basic";
   select.onchange = () => {
-    integrationVersions[column] = select.value;
+    integrationVersions[versionKey] = select.value;
     update();
   };
   return customSelect(select);
@@ -1015,14 +1233,14 @@ function profileQtyInput(column) {
   };
   return input;
 }
-function profilePriceCell(column, text) {
+function profilePriceCell(column, text, tariff) {
   const td = document.createElement("td");
   td.classList.add("storage-price-cell", "profile-price-cell");
   const price = document.createElement("div");
   price.className = "storage-price";
   price.textContent = text;
   td.appendChild(price);
-  td.appendChild(profileQtyInput(column));
+  if (!tariff.startsWith("bundle_")) td.appendChild(profileQtyInput(column));
   return td;
 }
 
@@ -1037,16 +1255,16 @@ function storagePriceCell(tariff, text) {
   if (tariff) td.appendChild(storageSelect(tariff));
   return td;
 }
-function integrationPriceCell(tariff, column, text) {
+function integrationPriceCell(parameter, tariff, column, text) {
   const td = document.createElement("td");
-  const hasVersionSelector = !VATS2_STORAGE_INCLUDED[tariff];
+  const hasVersionSelector = isVersionedIntegration(parameter) && !VATS2_STORAGE_INCLUDED[tariff];
   if (hasVersionSelector)
     td.classList.add("storage-price-cell", "wide-select-cell");
   const price = document.createElement("div");
   price.className = "storage-price";
   price.textContent = text;
   td.appendChild(price);
-  if (hasVersionSelector) td.appendChild(integrationVersionSelect(column));
+  if (hasVersionSelector) td.appendChild(integrationVersionSelect(parameter, column));
   return td;
 }
 
@@ -1062,7 +1280,7 @@ function renderKcChips() {
   const ul = $("kcChips");
   ul.replaceChildren();
   kcState.selected.forEach((idx) => {
-    const param = DATA.kc.rows[idx].parameter;
+    const param = KC_DATA.rows[idx].parameter;
     ul.appendChild(
       makeChip(param, () => {
         kcState.selected = kcState.selected.filter((x) => x !== idx);
@@ -1103,7 +1321,7 @@ function renderKc() {
   // Если КЦ был выключен, инициализируем при первом включении
   if (kcState.selected.length === 0) {
     console.log("renderKc: инициализирую услуги КЦ");
-    DATA.kc.rows.forEach((r, i) => {
+    KC_DATA.rows.forEach((r, i) => {
       if (i > 0 && DEFAULT_KC_FEATURES.includes(r.parameter)) {
         kcState.selected.push(i);
         kcState.qty[i] = 0;
@@ -1134,7 +1352,7 @@ function renderKc() {
   const kcTargetUnavailable =
     !single && $("target").value === "virtual_number";
   [0, ...kcState.selected].forEach((idx) => {
-    const r = DATA.kc.rows[idx];
+    const r = KC_DATA.rows[idx];
     const key = "k" + idx;
     const isLicense = r.parameter === "Доп.лицензия";
     console.log(`Строка ${idx}: "${r.parameter}" - isLicense: ${isLicense}`);
@@ -1223,12 +1441,12 @@ function renderKc() {
 // Заполняет выбор тарифов КЦ, сбрасывает выбранные функции и перерисовывает блок
 function kcInit() {
   $("kcCurrent").replaceChildren(
-    ...DATA.kc.tariffs.map((k) => new Option(TARIFF_LABELS[k], k)),
+    ...KC_DATA.tariffs.map((k) => new Option(TARIFF_LABELS[k], k)),
   );
   $("kcTarget").replaceChildren(
-    ...DATA.kc.tariffs.map((k) => new Option(TARIFF_LABELS[k], k)),
+    ...KC_DATA.tariffs.map((k) => new Option(TARIFF_LABELS[k], k)),
   );
-  $("kcTarget").selectedIndex = Math.min(1, DATA.kc.tariffs.length - 1);
+  $("kcTarget").selectedIndex = Math.min(1, KC_DATA.tariffs.length - 1);
   kcState.selected = [];
   kcState.qty = {};
   // Выбор услуг по умолчанию по названиям из DEFAULT_KC_FEATURES
@@ -1236,7 +1454,7 @@ function kcInit() {
     "kcInit: ищу услуги из DEFAULT_KC_FEATURES:",
     DEFAULT_KC_FEATURES,
   );
-  DATA.kc.rows.forEach((r, i) => {
+  KC_DATA.rows.forEach((r, i) => {
     console.log(
       `kcInit: [${i}] "${r.parameter}" - совпадает? ${DEFAULT_KC_FEATURES.includes(r.parameter)}`,
     );
@@ -1280,7 +1498,7 @@ $("kcAdd").onclick = () =>
 $("kcClearServices").onclick = () => {
   kcState.selected = [];
   kcState.qty = {};
-  DATA.kc.rows.forEach((row, index) => {
+  KC_DATA.rows.forEach((row, index) => {
     if (index > 0 && DEFAULT_KC_FEATURES.includes(row.parameter)) {
       kcState.selected.push(index);
       kcState.qty[index] = 0;
