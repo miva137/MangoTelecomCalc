@@ -19,7 +19,23 @@
 </head>
 
 <body>
-  <h1>Сравнение тарифов</h1>
+  <div class="page-title">
+    <h1>Сравнение тарифов</h1>
+    <div class="notification-wrap">
+      <button class="notification-bell" id="notificationBell" type="button" aria-label="Уведомления" title="Уведомления" aria-expanded="false" aria-controls="notificationPanel">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M10 21h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <span class="notification-badge" id="notificationBadge" aria-hidden="true"></span>
+      </button>
+      <div class="notification-panel" id="notificationPanel" hidden>
+        <div class="notification-panel-title" id="notificationTitle">Последнее обновление</div>
+        <p id="notificationDescription"><strong>27.11.2026 (1.6)</strong> — Добавлена очистка услуг до настроек по умолчанию, исключены повторно добавляемые услуги из списков и реализован автоматический сброс скидок при переключении их отображения.</p>
+        <a class="notification-more" href="updates.html">Показать больше</a>
+      </div>
+    </div>
+  </div>
 
   <!-- Выбор продукта, текущего и нового тарифа; флажок показа блока КЦ -->
   <div class="card">
@@ -167,7 +183,6 @@
     <div>Калькулятор предназначен только для внутреннего пользования</div>
     <div>
       <a target="_blank" href="documentation.html?doc=usage">Инструкция по использованию</a> ·
-      <a target="_blank" href="documentation.html?doc=description">Описание</a> ·
       <a href="mailto:m.ivanov@mangotele.com?subject=%D0%BE%D0%B1%D1%80%D0%B0%D1%82%D0%BD%D0%B0%D1%8F%20%D1%81%D0%B2%D1%8F%D0%B7%D1%8C%20%D0%BF%D0%BE%20%D0%BA%D0%B0%D0%BB%D1%8C%D0%BA%D1%83%D0%BB%D1%8F%D1%82%D0%BE%D1%80%D1%83">Обратная связь</a>
     </div>
     <div>Powered by GitHub</div>
@@ -179,12 +194,56 @@
   <script src="js/kc-data.js?v=20261201"></script>
   <script src="js/tariff-helpers.js?v=20261201"></script>
   <script src="js/tariff-calculations.js?v=20261201"></script>
-  <script src="js/tariff-state.js?v=20261201"></script>
+  <script src="js/tariff-state.js?v=20261203d"></script>
   <script src="js/tariff-options.js?v=20261201"></script>
-  <script src="js/tariff-ui.js?v=20261201"></script>
-  <script src="js/tariff-kc.js?v=20261201"></script>
+  <script src="js/tariff-ui.js?v=20261203e"></script>
+  <script src="js/tariff-kc.js?v=20261203d"></script>
   <script src="js/tariff-export.js?v=20261201"></script>
-  <script src="js/tariff-init.js?v=20261201"></script>
+  <script src="js/tariff-init.js?v=20261203d"></script>
+  <script>
+    (() => {
+      const version = "1.6";
+      const storageKey = "mangoCalculatorSeenVersion";
+      const bell = document.getElementById("notificationBell");
+      const badge = document.getElementById("notificationBadge");
+      const panel = document.getElementById("notificationPanel");
+
+      badge.hidden = localStorage.getItem(storageKey) === version;
+
+      fetch("doc/README.md", { cache: "no-store" })
+        .then((response) => response.ok ? response.text() : Promise.reject())
+        .then((markdown) => {
+          const updatesSection = markdown.match(/## Выпуски и обновления\s*([\s\S]*?)(?:\n## |$)/);
+          const latest = updatesSection?.[1].match(/^\s*-\s+(.+)$/m);
+          if (!latest) return;
+
+          const description = latest[1].trim();
+          document.getElementById("notificationDescription").innerHTML = description
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+        })
+        .catch(() => {});
+
+      bell.addEventListener("click", () => {
+        const opening = panel.hidden;
+        panel.hidden = !opening;
+        bell.setAttribute("aria-expanded", String(opening));
+        if (opening) {
+          localStorage.setItem(storageKey, version);
+          badge.hidden = true;
+        }
+      });
+
+      document.addEventListener("click", (event) => {
+        if (!event.target.closest(".notification-wrap")) {
+          panel.hidden = true;
+          bell.setAttribute("aria-expanded", "false");
+        }
+      });
+    })();
+  </script>
 </body>
 
 </html>

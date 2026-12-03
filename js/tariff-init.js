@@ -23,7 +23,6 @@ function init() {
   profileQtys.target = 0;
   $("feature").value = "";
   hideSuggestions();
-  // Выбор функций по умолчанию по названиям из DEFAULT_FEATURES
   selected = d.rows
     .map((r, i) => i)
     .filter(
@@ -33,6 +32,7 @@ function init() {
           d.rows[i].parameter,
         ),
     );
+  kcResetToDefaults();
   qtys.kcLicense = 0;
   if (product === "vats") {
     applyDefaultProfile($("current").value, $("target").value);
@@ -89,6 +89,7 @@ $("clearServices").onclick = () => {
   profileQtys.current = 0;
   profileQtys.target = 0;
   $("feature").value = "";
+  kcResetToDefaults();
   if (product === "vats") {
     applyDefaultProfile($("current").value, $("target").value);
   }

@@ -41,14 +41,9 @@ function renderKc() {
   $("kcTarget").closest(".field").hidden =
     on && !isSingle() && $("target").value === "virtual_number";
   if (!on) return;
-  // Если КЦ был выключен, инициализируем при первом включении
+  // При первом включении и после переключения блока восстанавливаем дефолтный набор КЦ
   if (kcState.selected.length === 0) {
-    KC_DATA.rows.forEach((r, i) => {
-      if (i > 0 && DEFAULT_KC_FEATURES.includes(r.parameter)) {
-        kcState.selected.push(i);
-        kcState.qty[i] = 0;
-      }
-    });
+    kcResetToDefaults();
   }
   const single = isSingle();
   $("kcTargetField").hidden =
@@ -152,6 +147,20 @@ function renderKc() {
   );
 }
 
+// Сбрасывает КЦ к базовой абонентской плате и одной дополнительной лицензии
+function kcResetToDefaults() {
+  kcState.selected = [];
+  kcState.qty = {};
+
+  const licenseIndex = KC_DATA.rows.findIndex(
+    (row) => row.parameter === "Доп.лицензия",
+  );
+  if (licenseIndex >= 0) {
+    kcState.selected.push(licenseIndex);
+    kcState.qty[licenseIndex] = 0;
+  }
+}
+
 // Заполняет выбор тарифов КЦ, сбрасывает выбранные функции и перерисовывает блок
 function kcInit() {
   $("kcCurrent").replaceChildren(
@@ -161,15 +170,7 @@ function kcInit() {
     ...KC_DATA.tariffs.map((k) => new Option(TARIFF_LABELS[k], k)),
   );
   $("kcTarget").selectedIndex = Math.min(1, KC_DATA.tariffs.length - 1);
-  kcState.selected = [];
-  kcState.qty = {};
-  // Выбор услуг по умолчанию по названиям из DEFAULT_KC_FEATURES
-  KC_DATA.rows.forEach((r, i) => {
-    if (i > 0 && DEFAULT_KC_FEATURES.includes(r.parameter)) {
-      kcState.selected.push(i);
-      kcState.qty[i] = 0;
-    }
-  });
+  kcResetToDefaults();
   $("kcFeature").value = "";
   hideKcSuggest();
   renderKc();
@@ -183,7 +184,12 @@ const hideKcSuggest = bindSuggest(
   () => $("kcAdd").click(),
 );
 // Показ или скрытие блока КЦ при изменении флажка
-$("addKc").onchange = update;
+$("addKc").onchange = () => {
+  if ($("addKc").checked) {
+    kcResetToDefaults();
+  }
+  update();
+};
 // Показ или скрытие столбцов скидок сбрасывает введённые скидки
 $("showDiscounts").onchange = (e) => {
   Object.keys(rowDiscount).forEach((key) => {
@@ -199,14 +205,7 @@ $("kcAdd").onclick = () =>
   addFeature("kcFeature", "kc", kcState.selected, renderKc);
 // Восстанавливает набор услуг КЦ, выбранный по умолчанию
 $("kcClearServices").onclick = () => {
-  kcState.selected = [];
-  kcState.qty = {};
-  KC_DATA.rows.forEach((row, index) => {
-    if (index > 0 && DEFAULT_KC_FEATURES.includes(row.parameter)) {
-      kcState.selected.push(index);
-      kcState.qty[index] = 0;
-    }
-  });
+  kcResetToDefaults();
   $("kcFeature").value = "";
   renderKc();
 };

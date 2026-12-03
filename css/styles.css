@@ -27,7 +27,89 @@ h1 {
   font-size: 22px;
   font-weight: 700;
   color: var(--text-dark);
+  margin: 0;
+}
+.page-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0 0 10px;
+}
+.notification-wrap {
+  position: relative;
+}
+.notification-bell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: #8a8a8a;
+  cursor: pointer;
+}
+.notification-bell svg {
+  width: 20px;
+  height: 20px;
+}
+.notification-bell:hover,
+.notification-bell:focus-visible {
+  color: #666;
+}
+.notification-bell:focus-visible {
+  outline: 2px solid #aaa;
+  outline-offset: 2px;
+}
+.notification-badge {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--bg);
+  border-radius: 50%;
+  background: #c0392b;
+}
+.notification-badge[hidden] {
+  display: none;
+}
+.notification-panel {
+  position: absolute;
+  top: 34px;
+  left: 0;
+  z-index: 50;
+  width: 300px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text-body);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+}
+.notification-panel-title {
+  font-family: Raleway, Arial, sans-serif;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+.notification-panel p {
+  margin: 6px 0 8px;
+  line-height: 18px;
+}
+.notification-more {
+  display: block;
+  width: 100%;
+  padding: 7px 0 1px;
+  border-top: 1px solid #ededed;
+  color: #5f5f5f;
+  font-weight: 500;
+  text-align: center;
+  text-decoration: none;
+}
+.notification-more:hover,
+.notification-more:focus-visible {
+  color: var(--orange);
 }
 /* Белая карточка-блок с тенью, группирует связанные элементы */
 .card {

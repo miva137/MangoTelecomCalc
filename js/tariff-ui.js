@@ -1,7 +1,19 @@
 
 function renderedVatsRows(cur, tgt) {
   const indexes = [0];
-  if (product === "vats" && [cur, tgt].some((tariff) => tariff.startsWith("bundle_"))) {
+  if (product === "kc") {
+    const licenseIndex = KC_DATA.rows.findIndex(
+      (row) => row.parameter === "Доп.лицензия",
+    );
+    if (licenseIndex >= 0 && !indexes.includes(licenseIndex)) {
+      indexes.push(licenseIndex);
+    }
+    return indexes;
+  }
+  const activeTariffs = isSingle() ? [cur] : [cur, tgt];
+  const hasBundle = product === "vats" &&
+    activeTariffs.some((tariff) => tariff.startsWith("bundle_"));
+  if (hasBundle) {
     VATS_DATA.rows.forEach((row, index) => {
       if (
         row.parameter.startsWith("SIM-карты") ||
@@ -16,6 +28,11 @@ function renderedVatsRows(cur, tgt) {
       }
     });
   }
+  VATS_DATA.rows.forEach((row, index) => {
+    if (DEFAULT_FEATURES.includes(row.parameter) && !indexes.includes(index)) {
+      indexes.push(index);
+    }
+  });
   selected.forEach((index) => {
     if (!indexes.includes(index)) indexes.push(index);
   });
