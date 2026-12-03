@@ -120,8 +120,8 @@ function rowValue(r, tariff, column = "current") {
 function sipTrunkLinesSelect(column) {
   const sel = document.createElement("select");
   sel.id = "sip-trunk-lines-" + column;
-  SIP_TRUNK_LINE_PLANS.forEach(({ lines, price }) => {
-    sel.add(new Option(`${lines} линий - ${fmt(price)} руб.`, lines));
+  SIP_TRUNK_LINE_PLANS.forEach(({ lines }) => {
+    sel.add(new Option(`${lines} линий`, lines));
   });
   sel.value = sipTrunkLineState[column];
   sel.onchange = () => {
