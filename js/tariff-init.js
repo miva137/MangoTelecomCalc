@@ -60,6 +60,7 @@ $("target").onchange = () => {
   update();
 };
 $("mode").onchange = update;
+initGovernmentCalculation();
 // Количество номеров и профилей задаётся в строках таблицы
 // Подсказки для поля поиска функций ВАТС
 const hideSuggestions = bindSuggest(

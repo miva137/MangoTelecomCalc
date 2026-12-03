@@ -295,6 +295,118 @@ input.qty:focus {
 .csel-list li.selected {
   font-weight: 600;
 }
+.select-beta-badge {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 5px;
+  color: #14733c;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  vertical-align: 1px;
+  background: #dff5e7;
+  border: 1px solid #8dd5aa;
+  border-radius: 4px;
+  text-transform: lowercase;
+}
+body.government-mode .mode-card > .row > .field:not(:first-child),
+body.government-mode .mode-card > .row:not(:first-child),
+body.government-mode .mode-dependent {
+  display: none !important;
+}
+.government-card h2 {
+  margin: 0 0 12px;
+  color: var(--text-dark);
+  font: 700 18px Raleway, Arial, sans-serif;
+}
+.government-fields {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+}
+.government-fields .field {
+  min-width: 0;
+}
+.government-fields label {
+  min-height: 40px;
+}
+.government-fields input.qty,
+.government-fields .csel-btn {
+  height: 32px;
+}
+.government-fields input[type="date"] {
+  min-height: 32px;
+  color: var(--text-dark);
+  font-weight: 500;
+  color-scheme: light;
+}
+.government-fields input[type="date"]::-webkit-calendar-picker-indicator {
+  width: 16px;
+  height: 16px;
+  margin-right: 1px;
+  cursor: pointer;
+  opacity: 0.8;
+  filter: invert(47%) sepia(91%) saturate(1847%) hue-rotate(340deg) brightness(99%) contrast(95%);
+}
+.government-fields input[type="date"]:hover {
+  border-color: #f6a57e;
+}
+.number-no-spinner {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.number-no-spinner::-webkit-inner-spin-button,
+.number-no-spinner::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.field-help {
+  margin-top: 4px;
+  color: #6d6d6d;
+  font-size: 12px;
+}
+.government-services-table {
+  width: 100%;
+  margin-top: 14px;
+}
+.government-services-table th:last-child,
+.government-services-table td:last-child {
+  text-align: right;
+}
+.government-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(160px, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid #e5e5e5;
+}
+.government-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.government-summary strong {
+  color: var(--text-dark);
+  font-size: 16px;
+}
+.government-summary .government-total strong {
+  color: var(--green);
+  font-size: 18px;
+}
+@media (max-width: 1000px) {
+  .government-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .government-fields,
+  .government-summary {
+    grid-template-columns: 1fr;
+  }
+}
 .csel-list li.tariff-group-heading {
   color: #7a7a7a;
   font-weight: 400;

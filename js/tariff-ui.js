@@ -60,10 +60,18 @@ function applyDefaultProfile(cur, tgt) {
 
 // Режим «Стоимость тарифа»: показывается только текущий тариф
 const isSingle = () => $("mode").value === "cost";
+const isGovernmentMode = () => $("mode").value === "government";
 
 // Перерисовывает все блоки после изменения выбора или ввода
 function update() {
   refreshSelects();
+  const governmentMode = isGovernmentMode();
+  document.body.classList.toggle("government-mode", governmentMode);
+  $("governmentCard").hidden = !governmentMode;
+  if (governmentMode) {
+    renderGovernmentCalculation();
+    return;
+  }
   const single = isSingle();
   document.body.classList.toggle("single", single);
   $("targetField").hidden = single;
