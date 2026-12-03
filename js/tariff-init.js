@@ -19,6 +19,8 @@ function init() {
   Object.keys(integrationVersions).forEach((k) => {
     delete integrationVersions[k];
   });
+  sipTrunkLineState.current = 5;
+  sipTrunkLineState.target = 5;
   profileQtys.current = 0;
   profileQtys.target = 0;
   $("feature").value = "";
@@ -86,6 +88,8 @@ $("clearServices").onclick = () => {
   Object.keys(targetNumberQtys).forEach((key) => {
     targetNumberQtys[key] = 0;
   });
+  sipTrunkLineState.current = 5;
+  sipTrunkLineState.target = 5;
   profileQtys.current = 0;
   profileQtys.target = 0;
   $("feature").value = "";

@@ -1,3 +1,32 @@
+const SIP_TRUNK_PARAM = "SIP-trunk. Абонентская плата";
+const SIP_TRUNK_LINES_PARAM = "SIP-trunk. Количество линий";
+const SERVICE_DEPENDENCIES = new Map([
+  [SIP_TRUNK_PARAM, [SIP_TRUNK_LINES_PARAM]],
+]);
+const SIP_TRUNK_LINE_PLANS = [
+  5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80,
+  85, 90, 95, 100, 200, 300, 400, 500,
+].map((lines) => ({ lines, price: lines * 80 }));
+const sipTrunkLineState = { current: 5, target: 5 };
+const isSipTrunkLines = (r) => r.parameter === SIP_TRUNK_LINES_PARAM;
+function addDependentFeatures(rows, selectedRows, selectedParameter) {
+  const dependencies = SERVICE_DEPENDENCIES.get(selectedParameter) ?? [];
+  dependencies.forEach((dependency) => {
+    const dependencyIndex = rows.findIndex(
+      (row) => row.parameter === dependency,
+    );
+    if (dependencyIndex >= 0 && !selectedRows.includes(dependencyIndex)) {
+      selectedRows.push(dependencyIndex);
+    }
+  });
+}
+function removeDependentFeatures(rows, selectedRows, selectedParameter) {
+  const dependencies = new Set(
+    SERVICE_DEPENDENCIES.get(selectedParameter) ?? [],
+  );
+  return selectedRows.filter((index) => !dependencies.has(rows[index]?.parameter));
+}
+
 // Тарифы облачного хранилища по объёму и цене
 const STORAGE_PLANS = [
   { gb: 0.05, price: 0 },
@@ -74,6 +103,11 @@ function rowValue(r, tariff, column = "current") {
       ? r.extendedValues?.[tariff] ?? r.extendedValues?.[standardTariff] ?? value
       : value;
   }
+  if (isSipTrunkLines(r)) {
+    if (isUnavailable(value)) return value;
+    const lines = sipTrunkLineState[column] ?? 5;
+    return fmt(lines * 80) + " руб./мес.";
+  }
   if (!isStorage(r)) return value;
   if (!VATS2_STORAGE_INCLUDED[standardTariff] && !/руб/.test(value))
     return value;
@@ -83,6 +117,31 @@ function rowValue(r, tariff, column = "current") {
   return fmt(storageExtraCost(standardTariff, gb)) + " руб./мес.";
 }
 // Выпадающий выбор объёма облачного хранилища в названии функции
+function sipTrunkLinesSelect(column) {
+  const sel = document.createElement("select");
+  sel.id = "sip-trunk-lines-" + column;
+  SIP_TRUNK_LINE_PLANS.forEach(({ lines, price }) => {
+    sel.add(new Option(`${lines} линий - ${fmt(price)} руб.`, lines));
+  });
+  sel.value = sipTrunkLineState[column];
+  sel.onchange = () => {
+    sipTrunkLineState[column] = Number(sel.value);
+    update();
+  };
+  return customSelect(sel);
+}
+
+function sipTrunkLinesPriceCell(column, text, available) {
+  const td = document.createElement("td");
+  td.classList.add("storage-price-cell", "wide-select-cell");
+  const price = document.createElement("div");
+  price.className = "storage-price";
+  price.textContent = text;
+  td.appendChild(price);
+  if (available) td.appendChild(sipTrunkLinesSelect(column));
+  return td;
+}
+
 function storageSelect(tariff) {
   const sel = document.createElement("select");
   sel.id = tariff ? "storage-" + tariff : "storage";

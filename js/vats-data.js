@@ -1139,7 +1139,7 @@ const VATS_DATA = {
         },
       },
       {
-        parameter: "SIP-trunk (абонплата)",
+        parameter: "SIP-trunk. Абонентская плата",
         values: {
           basic: "550 руб./мес.",
           extended: "550 руб./мес.",
@@ -1147,6 +1147,18 @@ const VATS_DATA = {
           start: "550 руб./мес.",
           growth: "550 руб./мес.",
           perspective: "550 руб./мес.",
+          virtual_number: "—",
+        },
+      },
+      {
+        parameter: "SIP-trunk. Количество линий",
+        values: {
+          basic: "400 руб./мес.",
+          extended: "400 руб./мес.",
+          maximum: "400 руб./мес.",
+          start: "400 руб./мес.",
+          growth: "400 руб./мес.",
+          perspective: "400 руб./мес.",
           virtual_number: "—",
         },
       },

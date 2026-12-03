@@ -106,6 +106,7 @@ function renderChips() {
   });
   selected.forEach((idx) => {
     const parameter = productData(product).rows[idx].parameter;
+    if (product === "vats" && parameter === SIP_TRUNK_LINES_PARAM) return;
     if (
       product === "vats" &&
       VATS2_INTEGRATION_PARAMS.has(parameter) &&
@@ -114,7 +115,11 @@ function renderChips() {
       return;
     ul.appendChild(
       makeChip(parameter, () => {
-        selected = selected.filter((x) => x !== idx);
+        selected = removeDependentFeatures(
+          productData(product).rows,
+          selected.filter((x) => x !== idx),
+          parameter,
+        );
         update();
       }),
     );
@@ -203,7 +208,9 @@ function render() {
         ? integrationPriceCell(r.parameter, cur, "current", curT)
         : r.parameter === PROFILE_PARAM
           ? profilePriceCell("current", curT, cur)
-          : storagePriceCell(isStorage(r) ? cur : "", curT),
+          : isSipTrunkLines(r)
+            ? sipTrunkLinesPriceCell("current", curT, cur !== "virtual_number")
+            : storagePriceCell(isStorage(r) ? cur : "", curT),
     );
     tr.appendChild(includeCell(key + "c"));
     tr.appendChild(discountCell(key + "c", false));
@@ -212,7 +219,9 @@ function render() {
         ? integrationPriceCell(r.parameter, tgt, "target", tgtT)
         : r.parameter === PROFILE_PARAM
           ? profilePriceCell("target", tgtT, tgt)
-          : storagePriceCell(isStorage(r) ? tgt : "", tgtT),
+          : isSipTrunkLines(r)
+            ? sipTrunkLinesPriceCell("target", tgtT, tgt !== "virtual_number")
+            : storagePriceCell(isStorage(r) ? tgt : "", tgtT),
     );
     tr.appendChild(includeCell(key + "t"));
     tr.appendChild(discountCell(key + "t", false));
@@ -692,6 +701,7 @@ function featureRows(prod, selectedRows) {
       (row) =>
         row.idx > 0 &&
         !selectedRows.includes(row.idx) &&
+        row.text !== SIP_TRUNK_LINES_PARAM &&
         ![
           "SIM-карты (для Т2)",
           "Виртуальный городской номер (бесплатно для Т2)",
@@ -750,6 +760,13 @@ function addFeature(inputId, prod, list, rerender) {
   if (idx < 0) return;
   if (!list.includes(idx)) {
     list.push(idx);
+    if (prod === "vats") {
+      addDependentFeatures(
+        productData(prod).rows,
+        list,
+        productData(prod).rows[idx].parameter,
+      );
+    }
     // Для КЦ при добавлении "Доп.лицензия" устанавливаем количество по умолчанию на 0
     if (prod === "kc" && productData(prod).rows[idx].parameter === "Доп.лицензия") {
       if (list === kcState.selected) kcState.qty[idx] = 0;
