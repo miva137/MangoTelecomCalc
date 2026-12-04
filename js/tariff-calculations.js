@@ -41,18 +41,6 @@ function numberQty(t, column = "current") {
   return source[t.id] || 0;
 }
 
-// Считает разовую и ежемесячную стоимость подключаемых номеров
-function numbersCost(column = "current") {
-  let once = 0,
-    monthly = 0;
-  NUMBER_TYPES.forEach((t) => {
-    const qty = numberQty(t, column);
-    once += qty * t.once;
-    monthly += qty * t.monthly;
-  });
-  return { once, monthly };
-}
-
 // Считает превышение лимита номеров тарифа и плату за номера сверх лимита
 function numbersFor(tariff, column = "current") {
   const rule = NUMBER_RULES[tariff];
@@ -91,18 +79,23 @@ function feeQty(tariff, key, column = "current") {
   );
 }
 
-// Название строки DATA, из которой берётся цена доп. профиля
-const PROFILE_PARAM = "Дополнительный профиль сотрудника";
-
-// Возвращает количество дополнительных профилей сотрудников из поля ввода
-function profileQty() {
-  return qtys.profiles;
+function standardTariffForBundle(tariff) {
+  return {
+    bundle_basic: "basic",
+    bundle_extended: "extended",
+    bundle_maximum: "maximum",
+  }[tariff] ?? tariff;
 }
+
+// Название строки данных, из которой берётся цена доп. профиля
+const PROFILE_PARAM = "Дополнительный профиль сотрудника";
 
 // Возвращает цену дополнительного профиля для тарифа в руб./мес.
 function profilePrice(tariff) {
-  const row = DATA[product].rows.find((r) => r.parameter === PROFILE_PARAM);
-  const p = row && parseValue(row.values[tariff] ?? "");
+  const row = productData(product).rows.find((r) => r.parameter === PROFILE_PARAM);
+  const standardTariff = standardTariffForBundle(tariff);
+  const value = row?.values[tariff] ?? row?.values[standardTariff] ?? "";
+  const p = parseValue(value);
   return p && p.unit === "руб./мес." ? p.num : 0;
 }
 

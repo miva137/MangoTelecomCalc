@@ -1,3 +1,4 @@
+// Общие DOM-помощники, форматирование, плашки и собственные выпадающие списки.
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => n.toLocaleString("ru-RU", { maximumFractionDigits: 2 });
 const isUnavailable = (v) =>
@@ -52,12 +53,24 @@ function customSelect(sel) {
   list.hidden = true;
   box.append(sel, btn, list);
   const refresh = () => {
-    btn.textContent =
-      sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text : "";
+    const selectedOption = sel.options[sel.selectedIndex];
+    btn.replaceChildren(selectedOption?.text ?? "");
+    if (selectedOption?.dataset.badge) {
+      const badge = document.createElement("span");
+      badge.className = "select-beta-badge";
+      badge.textContent = selectedOption.dataset.badge;
+      btn.append(" ", badge);
+    }
     list.replaceChildren(
       ...[...sel.options].map((o, i) => {
         const li = document.createElement("li");
-        li.textContent = o.text;
+        li.append(o.text);
+        if (o.dataset.badge) {
+          const badge = document.createElement("span");
+          badge.className = "select-beta-badge";
+          badge.textContent = o.dataset.badge;
+          li.append(" ", badge);
+        }
         li.classList.toggle("selected", i === sel.selectedIndex);
         li.classList.toggle("tariff-group-heading", o.disabled);
         if (o.disabled) li.setAttribute("aria-disabled", "true");

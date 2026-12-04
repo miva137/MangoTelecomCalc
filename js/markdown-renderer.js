@@ -1,6 +1,7 @@
+// Простой рендерер документации для встроенных Markdown-файлов из папки doc.
+
 const documentConfigs = {
   usage: { file: "doc/USAGE.md", title: "Инструкция по использованию" },
-  description: { file: "doc/README.md", title: "Описание проекта" },
 };
 
 function escapeHtml(value) {

@@ -15,14 +15,30 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@600;700&family=Roboto:wght@400;500;700&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=20261125-11">
+  <link rel="stylesheet" href="css/styles.css?v=20261203-12">
 </head>
 
 <body>
-  <h1>Сравнение тарифов</h1>
+  <div class="page-title">
+    <h1>Сравнение тарифов</h1>
+    <div class="notification-wrap">
+      <button class="notification-bell" id="notificationBell" type="button" aria-label="Уведомления" title="Уведомления" aria-expanded="false" aria-controls="notificationPanel">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M10 21h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <span class="notification-badge" id="notificationBadge" aria-hidden="true"></span>
+      </button>
+      <div class="notification-panel" id="notificationPanel" hidden>
+        <div class="notification-panel-title" id="notificationTitle">Последнее обновление</div>
+        <p id="notificationDescription"><strong>27.11.2026 (1.6)</strong> — Добавлена очистка услуг до настроек по умолчанию, исключены повторно добавляемые услуги из списков и реализован автоматический сброс скидок при переключении их отображения.</p>
+        <a class="notification-more" href="updates.html">Показать больше</a>
+      </div>
+    </div>
+  </div>
 
   <!-- Выбор продукта, текущего и нового тарифа; флажок показа блока КЦ -->
-  <div class="card">
+  <div class="card mode-card">
     <!-- Выпадающие списки -->
     <div class="row">
       <div class="field">
@@ -30,6 +46,7 @@
         <select id="mode">
           <option value="compare">Сравнение тарифов</option>
           <option value="cost">Расчет тарифа</option>
+          <option value="government" data-badge="beta">Расчет для гос. компаний</option>
         </select>
       </div>
       <div class="field">
@@ -51,7 +68,10 @@
     <!-- Чекбоксы выровнены по левому краю -->
     <div class="row">
       <div class="field" id="kcToggle" style="flex: 0 0 auto;">
-        <label class="checkbox-chip"><input type="checkbox" id="addKc"> Добавить КЦ</label>
+        <div class="field-label-row">
+          <label class="checkbox-chip"><input type="checkbox" id="addKc"> Добавить КЦ</label>
+          <button class="restriction-tip" id="kcRestriction" type="button" aria-label="Ограничение подключения КЦ" hidden></button>
+        </div>
       </div>
       <div class="field" style="flex: 0 0 auto;">
         <label class="checkbox-chip"><input type="checkbox" id="showDiscounts" checked> Показать скидки</label>
@@ -59,8 +79,67 @@
     </div>
   </div>
 
+  <div class="card government-card" id="governmentCard" hidden>
+    <h2>Расчет для гос. компаний</h2>
+    <div class="row government-fields">
+      <div class="field">
+        <label for="governmentStart">Начало контракта</label>
+        <input class="qty" type="date" id="governmentStart">
+      </div>
+      <div class="field">
+        <label for="governmentEnd">Окончание контракта</label>
+        <input class="qty" type="date" id="governmentEnd">
+      </div>
+      <div class="field">
+        <label for="governmentTariff">Тариф</label>
+        <select id="governmentTariff">
+          <option value="maximum-government">Максимальная для гос. компаний — 4 800 руб./мес.</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="governmentUsers">Количество пользователей</label>
+        <input class="qty number-no-spinner" type="number" id="governmentUsers" min="3" step="1" value="3" inputmode="numeric">
+        <div class="field-help">3 пользователя включено, далее 190 руб./мес. за пользователя</div>
+      </div>
+      <div class="field">
+        <label for="governmentCalls">Услуги исходящей связи в мес., руб.</label>
+        <input class="qty number-no-spinner" type="number" id="governmentCalls" min="0" step="0.01" value="0" inputmode="decimal">
+      </div>
+    </div>
+    <div class="row government-feature-picker">
+      <div class="field">
+        <label for="governmentFeature">Услуга из общего списка</label>
+        <div class="suggest">
+          <input class="qty" type="text" id="governmentFeature" autocomplete="off" placeholder="Начните вводить название">
+          <ul id="governmentSuggestList" class="suggest-list"></ul>
+        </div>
+      </div>
+      <div class="field service-actions" style="flex: 0 0 auto; align-self: flex-end;">
+        <button id="governmentAdd" type="button">Добавить в расчет</button>
+        <button id="governmentClearServices" type="button">Очистить услуги</button>
+      </div>
+    </div>
+    <ul id="governmentChips"></ul>
+    <table class="government-services-table">
+      <thead>
+        <tr>
+          <th>Услуга</th>
+          <th>Количество</th>
+          <th>Стоимость за месяц, руб.</th>
+          <th>Стоимость за контракт, руб.</th>
+        </tr>
+      </thead>
+      <tbody id="governmentServicesBody"></tbody>
+    </table>
+    <div class="government-summary">
+      <div><span>Период</span><strong id="governmentPeriod">Выберите даты</strong></div>
+      <div><span>Тариф и пользователи за контракт</span><strong id="governmentSubscription">—</strong></div>
+      <div class="government-total"><span>Итого за контракт</span><strong id="governmentTotal">—</strong></div>
+    </div>
+  </div>
+
   <!-- Поиск функции ВАТС с подсказками и список добавленных функций -->
-  <div class="card">
+  <div class="card mode-dependent">
     <div class="row">
       <div class="field">
         <label for="feature">Услуга</label>
@@ -78,7 +157,7 @@
   </div>
 
   <!-- Основная таблица сравнения ВАТС с итогами внизу -->
-  <div class="card">
+  <div class="card mode-dependent">
     <table>
       <thead>
         <tr>
@@ -98,7 +177,6 @@
     </table>
     <div class="note cmp-only">Сумма учитывает только значения в руб./мес. Зелёным отмечена разница между тарифами.
     </div>
-    <div class="note warn" id="numbersWarn"></div>
     <div id="mainExportHost">
       <div class="export-controls" id="exportControls">
         <label for="exportFormat">Формат файла</label>
@@ -112,7 +190,7 @@
   </div>
 
   <!-- Блок КЦ: скрыт по умолчанию, открывается флажком «Добавить КЦ» -->
-  <div class="card" id="kcCard" hidden>
+  <div class="card mode-dependent" id="kcCard" hidden>
     <h2 style="font-family: Raleway, Arial, sans-serif; font-size: 20px; color: var(--text-dark); margin: 0 0 12px;">
       Контакт-центр (КЦ)</h2>
     <div class="row">
@@ -165,17 +243,77 @@
     <div>Калькулятор предназначен только для внутреннего пользования</div>
     <div>
       <a target="_blank" href="documentation.html?doc=usage">Инструкция по использованию</a> ·
-      <a target="_blank" href="documentation.html?doc=description">Описание</a> ·
       <a href="mailto:m.ivanov@mangotele.com?subject=%D0%BE%D0%B1%D1%80%D0%B0%D1%82%D0%BD%D0%B0%D1%8F%20%D1%81%D0%B2%D1%8F%D0%B7%D1%8C%20%D0%BF%D0%BE%20%D0%BA%D0%B0%D0%BB%D1%8C%D0%BA%D1%83%D0%BB%D1%8F%D1%82%D0%BE%D1%80%D1%83">Обратная связь</a>
     </div>
     <div>Powered by GitHub</div>
   </footer>
 
   <!-- Логика калькулятора: данные, вспомогательные функции, расчёт и отрисовка -->
-  <script src="js/tariff-data.js?v=20261121"></script>
-  <script src="js/tariff-helpers.js?v=20261125"></script>
-  <script src="js/tariff-calculations.js?v=20261125-2"></script>
-  <script src="js/script.js?v=20261125-11"></script>
+  <script src="js/tariff-labels.js?v=20261201"></script>
+  <script src="js/vats-data.js?v=20261201"></script>
+  <script src="js/tariff-government-data.js?v=20261204a"></script>
+  <script src="js/kc-data.js?v=20261201"></script>
+  <script src="js/tariff-helpers.js?v=20261201"></script>
+  <script src="js/tariff-calculations.js?v=20261201"></script>
+  <script src="js/tariff-state.js?v=20261203d"></script>
+  <script src="js/tariff-options.js?v=20261203f"></script>
+  <script src="js/tariff-ui.js?v=20261203f"></script>
+  <script src="js/tariff-kc.js?v=20261203d"></script>
+  <script src="js/tariff-export.js?v=20261201"></script>
+  <script src="js/tariff-government.js?v=20261204c"></script>
+  <script src="js/tariff-init.js?v=20261203h"></script>
+  <script>
+    (() => {
+      const storageKey = "mangoCalculatorSeenUpdates";
+      const bell = document.getElementById("notificationBell");
+      const badge = document.getElementById("notificationBadge");
+      const panel = document.getElementById("notificationPanel");
+      const moreLink = panel.querySelector(".notification-more");
+      let latestUpdate = null;
+
+      badge.hidden = true;
+
+      const markAsRead = () => {
+        if (!latestUpdate) return;
+        localStorage.setItem(storageKey, latestUpdate);
+        badge.hidden = true;
+      };
+
+      fetch("doc/README.md", { cache: "no-store" })
+        .then((response) => response.ok ? response.text() : Promise.reject())
+        .then((markdown) => {
+          const updatesSection = markdown.match(/## Выпуски и обновления\s*([\s\S]*?)(?:\n## |$)/);
+          const latest = updatesSection?.[1].match(/^\s*-\s+(.+)$/m);
+          if (!latest) return;
+
+          const description = latest[1].trim();
+          latestUpdate = description;
+          document.getElementById("notificationDescription").innerHTML = description
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+          badge.hidden = localStorage.getItem(storageKey) === latestUpdate;
+        })
+        .catch(() => {});
+
+      bell.addEventListener("click", () => {
+        const opening = panel.hidden;
+        panel.hidden = !opening;
+        bell.setAttribute("aria-expanded", String(opening));
+        if (opening) markAsRead();
+      });
+
+      moreLink.addEventListener("click", markAsRead);
+
+      document.addEventListener("click", (event) => {
+        if (!event.target.closest(".notification-wrap")) {
+          panel.hidden = true;
+          bell.setAttribute("aria-expanded", "false");
+        }
+      });
+    })();
+  </script>
 </body>
 
 </html>
