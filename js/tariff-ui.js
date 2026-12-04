@@ -299,6 +299,8 @@ function render() {
       const kT = 1 - discPct("x" + key + "t") / 100;
       const currentQty = t ? numberQty(t, "current") : 0;
       const targetQty = t ? numberQty(t, "target") : 0;
+      const includeCurrentOnce = Boolean(t && numberOnceEnabled.current[key]);
+      const includeTargetOnce = Boolean(t && numberOnceEnabled.target[key]);
       const baseCur = isProfile
         ? qtys.profiles * profilePrice(cur)
         : isDialog
@@ -322,8 +324,8 @@ function render() {
       const dTgt = round2(baseTgt * kT) + surTgt;
       if (includePct("x" + key + "c")) extraCur += dCur;
       if (includePct("x" + key + "t")) extraTgt += dTgt;
-      const onceCur = isProfile || isDialog ? 0 : t.once * currentQty;
-      const onceTgt = isProfile || isDialog ? 0 : t.once * targetQty;
+      const onceCur = includeCurrentOnce ? t.once * currentQty : 0;
+      const onceTgt = includeTargetOnce ? t.once * targetQty : 0;
       if (includePct("x" + key + "c")) extraOnceCur += onceCur;
       if (includePct("x" + key + "t")) extraOnceTgt += onceTgt;
       const curText = isProfile
@@ -397,11 +399,35 @@ function render() {
           `сверх лимита ${fmt(t.monthly + fee)} руб./мес. за номер`,
         );
       }
+      const onceToggle = (column) => {
+        const label = document.createElement("label");
+        label.className = "once-toggle";
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = numberOnceEnabled[column][key];
+        checkbox.setAttribute(
+          "aria-label",
+          `Учитывать разовый платёж: ${item.label}, ${column === "current" ? "текущий" : "новый"} тариф`,
+        );
+        checkbox.onchange = () => {
+          numberOnceEnabled[column][key] = checkbox.checked;
+          update();
+        };
+        label.append(checkbox, " Разовый платёж");
+        return label;
+      };
       tr.appendChild(first);
       if (!isProfile && !isDialog) {
-        const currentText = `${curText} (${fmt(onceCur)} руб. разово)`;
+        const currentText = includeCurrentOnce
+          ? `${curText} (${fmt(onceCur)} руб. разово)`
+          : curText;
         const currentCell = textCell(currentText);
-        currentCell.append(document.createElement("br"), quantityInput("current"));
+        currentCell.append(
+          document.createElement("br"),
+          quantityInput("current"),
+          document.createElement("br"),
+          onceToggle("current"),
+        );
         tr.appendChild(currentCell);
       } else {
         tr.appendChild(textCell(curText));
@@ -410,9 +436,16 @@ function render() {
       tr.appendChild(discountCell("x" + key + "c", false));
       if (!isProfile && !isDialog) {
         const targetCell = textCell(
-          `${tgtText} (${fmt(onceTgt)} руб. разово)`,
+          includeTargetOnce
+            ? `${tgtText} (${fmt(onceTgt)} руб. разово)`
+            : tgtText,
         );
-        targetCell.append(document.createElement("br"), quantityInput("target"));
+        targetCell.append(
+          document.createElement("br"),
+          quantityInput("target"),
+          document.createElement("br"),
+          onceToggle("target"),
+        );
         tr.appendChild(targetCell);
       } else {
         tr.appendChild(textCell(tgtText));
@@ -423,7 +456,7 @@ function render() {
       const monthlyDiff = compare(curText, tgtText);
       const c =
         includePct("x" + key + "c") && includePct("x" + key + "t")
-          ? isProfile || isDialog
+          ? isProfile || isDialog || (!includeCurrentOnce && !includeTargetOnce)
             ? monthlyDiff
             : {
                 text: `${monthlyDiff.text} (${onceDiff > 0 ? "+" : ""}${fmt(onceDiff)} руб. разово)`,
@@ -434,12 +467,13 @@ function render() {
       diff.textContent = c.text;
       diff.className = c.cls;
       tr.appendChild(diff);
-      const onceText =
-        isProfile || isDialog
+      const onceText = isSingle()
+        ? includeCurrentOnce
+          ? `${fmt(onceCur)} руб.`
+          : ""
+        : !includeCurrentOnce && !includeTargetOnce
           ? ""
-          : isSingle()
-            ? `${fmt(onceCur)} руб.`
-            : `${fmt(onceCur)} → ${fmt(onceTgt)} (${onceDiff > 0 ? "+" : ""}${fmt(onceDiff)}) руб.`;
+          : `${fmt(onceCur)} → ${fmt(onceTgt)} (${onceDiff > 0 ? "+" : ""}${fmt(onceDiff)}) руб.`;
       tr.appendChild(onceTd(onceText));
       body.appendChild(tr);
     });
@@ -539,21 +573,31 @@ function render() {
   // Итоговая строка с разницей в руб./мес.
   const diffSum = tgtSum - curSum;
   const diffOnce = extraOnceTgt - extraOnceCur;
-  const hasNumberService = extras.some((key) =>
-    NUMBER_TYPES.some((numberType) => numberType.id === key),
+  const hasCurrentNumberService = extras.some(
+    (key) =>
+      numberOnceEnabled.current[key] &&
+      NUMBER_TYPES.some((numberType) => numberType.id === key),
   );
+  const hasTargetNumberService = extras.some(
+    (key) =>
+      numberOnceEnabled.target[key] &&
+      NUMBER_TYPES.some((numberType) => numberType.id === key),
+  );
+  const hasNumberService = hasCurrentNumberService || hasTargetNumberService;
   const cells = [
     "Итого в месяц",
-    `${fmt(curSum)} руб./мес.${hasNumberService ? ` (${fmt(extraOnceCur)} руб. разово)` : ""}`,
+    `${fmt(curSum)} руб./мес.${hasCurrentNumberService ? ` (${fmt(extraOnceCur)} руб. разово)` : ""}`,
     "",
     "",
-    `${fmt(tgtSum)} руб./мес.${hasNumberService ? ` (${fmt(extraOnceTgt)} руб. разово)` : ""}`,
+    `${fmt(tgtSum)} руб./мес.${hasTargetNumberService ? ` (${fmt(extraOnceTgt)} руб. разово)` : ""}`,
     "",
     "",
     `${diffSum > 0 ? "+" : ""}${fmt(diffSum)} руб./мес.${hasNumberService ? ` (${diffOnce > 0 ? "+" : ""}${fmt(diffOnce)} руб. разово)` : ""}`,
     hasNumberService
       ? isSingle()
-        ? `${fmt(extraOnceCur)} руб.`
+        ? hasCurrentNumberService
+          ? `${fmt(extraOnceCur)} руб.`
+          : ""
         : `${fmt(extraOnceCur)} → ${fmt(extraOnceTgt)} (${diffOnce > 0 ? "+" : ""}${fmt(diffOnce)}) руб.`
       : "",
   ];
