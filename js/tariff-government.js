@@ -1,3 +1,5 @@
+// Расчёт калькулятора для государственных компаний: данные, доплаты и перерисовка блока.
+
 const GOVERNMENT_TARIFF_MONTHLY = 4800;
 const GOVERNMENT_INCLUDED_USERS = 3;
 const GOVERNMENT_ADDITIONAL_USER_MONTHLY = 190;

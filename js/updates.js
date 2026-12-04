@@ -1,3 +1,5 @@
+// Страница истории: загрузка раздела обновлений из README и безопасный вывод Markdown-подобной разметки.
+
 function escapeHtml(value) {
   return value
     .replaceAll("&", "&amp;")
@@ -43,7 +45,11 @@ async function loadUpdates() {
   try {
     const response = await fetch("doc/README.md", { cache: "no-store" });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    content.innerHTML = renderUpdates(await response.text());
+    const markdown = await response.text();
+    const updatesSection = markdown.match(/## Выпуски и обновления\s*([\s\S]*?)(?:\n## |$)/);
+    const latest = updatesSection?.[1].match(/^\s*-\s+(.+)$/m);
+    if (latest) localStorage.setItem("mangoCalculatorSeenUpdates", latest[1].trim());
+    content.innerHTML = renderUpdates(markdown);
   } catch (error) {
     content.innerHTML = '<p class="error">Не удалось загрузить историю обновлений. Откройте проект через локальный веб-сервер или GitHub Pages.</p>';
   }

@@ -1,3 +1,4 @@
+// Дополнительные настройки услуг: SIP-транк, хранилище, пакеты связи и профили.
 const SIP_TRUNK_PARAM = "SIP-trunk. Абонентская плата";
 const SIP_TRUNK_LINES_PARAM = "SIP-trunk. Количество линий";
 const SERVICE_DEPENDENCIES = new Map([

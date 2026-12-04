@@ -1,3 +1,4 @@
+// Адаптер данных ВАТС для расчёта по тарифу государственных компаний.
 const GOVERNMENT_TARIFF = "maximum-government";
 
 const GOVERNMENT_TARIFF_DATA = {

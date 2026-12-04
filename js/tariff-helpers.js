@@ -1,3 +1,4 @@
+// Общие DOM-помощники, форматирование, плашки и собственные выпадающие списки.
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => n.toLocaleString("ru-RU", { maximumFractionDigits: 2 });
 const isUnavailable = (v) =>

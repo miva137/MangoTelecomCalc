@@ -1,3 +1,4 @@
+// Таблица тарифов и услуг колл-центра: названия параметров и цены по тарифам.
 const KC_DATA = {
     tariffs: ["start", "optimum", "profi", "corporation"],
     rows: [

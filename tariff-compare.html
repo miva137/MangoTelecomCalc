@@ -264,13 +264,20 @@
   <script src="js/tariff-init.js?v=20261203h"></script>
   <script>
     (() => {
-      const version = "1.6";
-      const storageKey = "mangoCalculatorSeenVersion";
+      const storageKey = "mangoCalculatorSeenUpdates";
       const bell = document.getElementById("notificationBell");
       const badge = document.getElementById("notificationBadge");
       const panel = document.getElementById("notificationPanel");
+      const moreLink = panel.querySelector(".notification-more");
+      let latestUpdate = null;
 
-      badge.hidden = localStorage.getItem(storageKey) === version;
+      badge.hidden = true;
+
+      const markAsRead = () => {
+        if (!latestUpdate) return;
+        localStorage.setItem(storageKey, latestUpdate);
+        badge.hidden = true;
+      };
 
       fetch("doc/README.md", { cache: "no-store" })
         .then((response) => response.ok ? response.text() : Promise.reject())
@@ -280,11 +287,13 @@
           if (!latest) return;
 
           const description = latest[1].trim();
+          latestUpdate = description;
           document.getElementById("notificationDescription").innerHTML = description
             .replace(/&/g, "&amp;")
             .replace(/</g, "&lt;")
             .replace(/>/g, "&gt;")
             .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+          badge.hidden = localStorage.getItem(storageKey) === latestUpdate;
         })
         .catch(() => {});
 
@@ -292,11 +301,10 @@
         const opening = panel.hidden;
         panel.hidden = !opening;
         bell.setAttribute("aria-expanded", String(opening));
-        if (opening) {
-          localStorage.setItem(storageKey, version);
-          badge.hidden = true;
-        }
+        if (opening) markAsRead();
       });
+
+      moreLink.addEventListener("click", markAsRead);
 
       document.addEventListener("click", (event) => {
         if (!event.target.closest(".notification-wrap")) {
