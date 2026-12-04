@@ -371,9 +371,16 @@ body.government-mode .mode-dependent {
   width: 100%;
   margin-top: 14px;
 }
-.government-services-table th:last-child,
-.government-services-table td:last-child {
+.government-services-table th:nth-last-child(-n + 2),
+.government-services-table td:nth-last-child(-n + 2) {
   text-align: right;
+}
+.government-category-heading {
+  text-align: left !important;
+  color: var(--text-muted);
+  background: var(--orange-soft);
+  font-size: 12px;
+  text-transform: uppercase;
 }
 .government-summary {
   display: grid;
@@ -623,13 +630,15 @@ td.neg {
 }
 /* Список выбранных функций в виде плашек */
 ul#chips,
-ul#kcChips {
+ul#kcChips,
+ul#governmentChips {
   list-style: none;
   padding: 0;
   margin: 12px 0 0;
 }
 ul#chips li,
-ul#kcChips li {
+ul#kcChips li,
+ul#governmentChips li {
   display: inline-block;
   background: var(--orange-soft);
   color: var(--text-dark);
@@ -639,7 +648,8 @@ ul#kcChips li {
   margin: 4px 6px 4px 0;
 }
 ul#chips button,
-ul#kcChips button {
+ul#kcChips button,
+ul#governmentChips button {
   background: none;
   border: none;
   color: var(--orange);

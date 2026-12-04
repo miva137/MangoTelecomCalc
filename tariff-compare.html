@@ -102,15 +102,30 @@
         <div class="field-help">3 пользователя включено, далее 190 руб./мес. за пользователя</div>
       </div>
       <div class="field">
-        <label for="governmentCalls">Услуги исходящей связи за контракт, руб.</label>
+        <label for="governmentCalls">Услуги исходящей связи в мес., руб.</label>
         <input class="qty number-no-spinner" type="number" id="governmentCalls" min="0" step="0.01" value="0" inputmode="decimal">
       </div>
     </div>
+    <div class="row government-feature-picker">
+      <div class="field">
+        <label for="governmentFeature">Услуга из общего списка</label>
+        <div class="suggest">
+          <input class="qty" type="text" id="governmentFeature" autocomplete="off" placeholder="Начните вводить название">
+          <ul id="governmentSuggestList" class="suggest-list"></ul>
+        </div>
+      </div>
+      <div class="field service-actions" style="flex: 0 0 auto; align-self: flex-end;">
+        <button id="governmentAdd" type="button">Добавить в расчет</button>
+        <button id="governmentClearServices" type="button">Очистить услуги</button>
+      </div>
+    </div>
+    <ul id="governmentChips"></ul>
     <table class="government-services-table">
       <thead>
         <tr>
           <th>Услуга</th>
           <th>Количество</th>
+          <th>Стоимость за месяц, руб.</th>
           <th>Стоимость за контракт, руб.</th>
         </tr>
       </thead>
@@ -236,6 +251,7 @@
   <!-- Логика калькулятора: данные, вспомогательные функции, расчёт и отрисовка -->
   <script src="js/tariff-labels.js?v=20261201"></script>
   <script src="js/vats-data.js?v=20261201"></script>
+  <script src="js/tariff-government-data.js?v=20261204a"></script>
   <script src="js/kc-data.js?v=20261201"></script>
   <script src="js/tariff-helpers.js?v=20261201"></script>
   <script src="js/tariff-calculations.js?v=20261201"></script>
@@ -244,7 +260,7 @@
   <script src="js/tariff-ui.js?v=20261203f"></script>
   <script src="js/tariff-kc.js?v=20261203d"></script>
   <script src="js/tariff-export.js?v=20261201"></script>
-  <script src="js/tariff-government.js?v=20261203h"></script>
+  <script src="js/tariff-government.js?v=20261204c"></script>
   <script src="js/tariff-init.js?v=20261203h"></script>
   <script>
     (() => {
