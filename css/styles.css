@@ -321,7 +321,7 @@ body.government-mode .mode-dependent {
 }
 .government-fields {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: 1fr 1fr minmax(230px, 1.8fr) 0.75fr 1fr;
   align-items: start;
   gap: 12px;
 }
@@ -374,6 +374,23 @@ body.government-mode .mode-dependent {
 .government-services-table th:nth-last-child(-n + 2),
 .government-services-table td:nth-last-child(-n + 2) {
   text-align: right;
+}
+.government-services-table td:nth-child(2) .csel {
+  width: min(110px, 100%);
+}
+.government-services-table td:nth-child(2) .csel-btn {
+  text-align: center;
+}
+.government-services-table td:nth-child(2) input.qty {
+  width: min(80px, 100%);
+  margin: 0 auto;
+  text-align: center;
+}
+.government-services-table td:nth-child(2) .once-toggle {
+  display: block;
+  margin-top: 5px;
+  font-size: 12px;
+  white-space: nowrap;
 }
 .government-category-heading {
   text-align: left !important;
@@ -473,6 +490,41 @@ button {
 button:hover {
   background: #e8662a;
   border-color: #000;
+}
+.new-number-row td {
+  padding-top: 5px;
+  padding-bottom: 5px;
+  color: #606060;
+  background: #fbfbfb;
+  font-size: 11px;
+}
+.new-number-row td:first-child {
+  padding-left: 22px;
+  font-style: italic;
+}
+.number-once-control {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  color: #606060;
+  font-size: 11px;
+  line-height: 1.35;
+}
+.number-once-control label {
+  margin: 0;
+  white-space: nowrap;
+}
+.number-once-control .number-new-qty {
+  width: 38px;
+  min-height: 24px;
+  margin-left: 3px;
+  padding: 2px 4px;
+  text-align: center;
+}
+.number-once-control span {
+  white-space: nowrap;
 }
 .service-actions {
   display: flex;
@@ -618,6 +670,28 @@ tfoot td:nth-child(2),
 tfoot td:nth-child(5),
 tfoot td:nth-child(8) {
   text-align: center;
+}
+tfoot .once-total-row td {
+  color: var(--text-dark);
+  background: #f7f7f7;
+  border-top: 2px solid #d8d8d8;
+  font-weight: 600;
+}
+tfoot .once-total-row td:first-child::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 7px;
+  background: var(--orange);
+  border-radius: 50%;
+  vertical-align: 1px;
+}
+tfoot .once-total-row td.pos {
+  color: #c0392b;
+}
+tfoot .once-total-row td.neg {
+  color: var(--green);
 }
 /* Рост суммы - красный, снижение - зелёный; td, чтобы перебить tfoot td */
 td.pos {

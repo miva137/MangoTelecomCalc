@@ -108,7 +108,11 @@ function renderChips() {
       makeChip(EXTRA_ITEMS.find((x) => x.key === key).label, () => {
         extras = extras.filter((x) => x !== key);
         qtys[key] = 0;
-        if (key in targetNumberQtys) targetNumberQtys[key] = 0;
+        if (key in targetNumberQtys) {
+          targetNumberQtys[key] = 0;
+          newNumberQtys.current[key] = 0;
+          newNumberQtys.target[key] = 0;
+        }
         update();
       }),
     );
@@ -289,7 +293,9 @@ function render() {
   let extraCur = 0,
     extraTgt = 0,
     extraOnceCur = 0,
-    extraOnceTgt = 0;
+    extraOnceTgt = 0,
+    newNumbersMonthlyCur = 0,
+    newNumbersMonthlyTgt = 0;
   if (product === "vats")
     extras.forEach((key) => {
       const item = EXTRA_ITEMS.find((x) => x.key === key);
@@ -300,8 +306,8 @@ function render() {
       const kT = 1 - discPct("x" + key + "t") / 100;
       const currentQty = t ? numberQty(t, "current") : 0;
       const targetQty = t ? numberQty(t, "target") : 0;
-      const includeCurrentOnce = Boolean(t && numberOnceEnabled.current[key]);
-      const includeTargetOnce = Boolean(t && numberOnceEnabled.target[key]);
+      const currentNewQty = t ? newNumberQtys.current[key] : 0;
+      const targetNewQty = t ? newNumberQtys.target[key] : 0;
       const baseCur = isProfile
         ? qtys.profiles * profilePrice(cur)
         : isDialog
@@ -325,10 +331,20 @@ function render() {
       const dTgt = round2(baseTgt * kT) + surTgt;
       if (includePct("x" + key + "c")) extraCur += dCur;
       if (includePct("x" + key + "t")) extraTgt += dTgt;
-      const onceCur = includeCurrentOnce ? t.once * currentQty : 0;
-      const onceTgt = includeTargetOnce ? t.once * targetQty : 0;
-      if (includePct("x" + key + "c")) extraOnceCur += onceCur;
-      if (includePct("x" + key + "t")) extraOnceTgt += onceTgt;
+      const onceCur = isProfile || isDialog ? 0 : t.once * currentNewQty;
+      const onceTgt = isProfile || isDialog ? 0 : t.once * targetNewQty;
+      const newMonthlyCur =
+        isProfile || isDialog ? 0 : round2(t.monthly * currentNewQty * kC);
+      const newMonthlyTgt =
+        isProfile || isDialog ? 0 : round2(t.monthly * targetNewQty * kT);
+      if (includePct("x" + key + "c")) {
+        extraOnceCur += onceCur;
+        newNumbersMonthlyCur += newMonthlyCur;
+      }
+      if (includePct("x" + key + "t")) {
+        extraOnceTgt += onceTgt;
+        newNumbersMonthlyTgt += newMonthlyTgt;
+      }
       const curText = isProfile
         ? cur.startsWith("bundle_")
           ? "без ограничений"
@@ -400,35 +416,43 @@ function render() {
           `сверх лимита ${fmt(t.monthly + fee)} руб./мес. за номер`,
         );
       }
-      const onceToggle = (column) => {
+      const oncePaymentInput = (column) => {
+        const wrapper = document.createElement("div");
+        wrapper.className = "number-once-control";
         const label = document.createElement("label");
-        label.className = "once-toggle";
-        const checkbox = document.createElement("input");
-        checkbox.type = "checkbox";
-        checkbox.checked = numberOnceEnabled[column][key];
-        checkbox.setAttribute(
+        label.textContent = "Количество:";
+        const input = document.createElement("input");
+        input.className = "qty number-new-qty";
+        input.type = "text";
+        input.inputMode = "numeric";
+        input.id = "new-qty-" + key + "-" + column;
+        input.value = newNumberQtys[column][key];
+        input.setAttribute(
           "aria-label",
-          `Учитывать разовый платёж: ${item.label}, ${column === "current" ? "текущий" : "новый"} тариф`,
+          `Количество новых подключений: ${item.label}, ${column === "current" ? "текущий" : "новый"} тариф`,
         );
-        checkbox.onchange = () => {
-          numberOnceEnabled[column][key] = checkbox.checked;
+        input.oninput = (e) => {
+          e.target.value = e.target.value.replace(/\D/g, "");
+          newNumberQtys[column][key] = Math.floor(Number(e.target.value) || 0);
           update();
+          const again = $(input.id);
+          again.focus();
+          again.setSelectionRange(again.value.length, again.value.length);
         };
-        label.append(checkbox, " Разовый платёж");
-        return label;
+        const newQty = newNumberQtys[column][key];
+        const discountMultiplier = column === "target" ? kT : kC;
+        const monthlyAmount = round2(t.monthly * newQty * discountMultiplier);
+        const onceAmount = t.once * newQty;
+        const summary = document.createElement("span");
+        summary.textContent = `${fmt(monthlyAmount)} руб./мес. + ${fmt(onceAmount)} руб. разово`;
+        label.append(" ", input);
+        wrapper.append(label, summary);
+        return wrapper;
       };
       tr.appendChild(first);
       if (!isProfile && !isDialog) {
-        const currentText = includeCurrentOnce
-          ? `${curText} (${fmt(onceCur)} руб. разово)`
-          : curText;
-        const currentCell = textCell(currentText);
-        currentCell.append(
-          document.createElement("br"),
-          quantityInput("current"),
-          document.createElement("br"),
-          onceToggle("current"),
-        );
+        const currentCell = textCell(curText);
+        currentCell.append(document.createElement("br"), quantityInput("current"));
         tr.appendChild(currentCell);
       } else {
         tr.appendChild(textCell(curText));
@@ -436,17 +460,8 @@ function render() {
       tr.appendChild(includeCell("x" + key + "c"));
       tr.appendChild(discountCell("x" + key + "c", false));
       if (!isProfile && !isDialog) {
-        const targetCell = textCell(
-          includeTargetOnce
-            ? `${tgtText} (${fmt(onceTgt)} руб. разово)`
-            : tgtText,
-        );
-        targetCell.append(
-          document.createElement("br"),
-          quantityInput("target"),
-          document.createElement("br"),
-          onceToggle("target"),
-        );
+        const targetCell = textCell(tgtText);
+        targetCell.append(document.createElement("br"), quantityInput("target"));
         tr.appendChild(targetCell);
       } else {
         tr.appendChild(textCell(tgtText));
@@ -457,26 +472,54 @@ function render() {
       const monthlyDiff = compare(curText, tgtText);
       const c =
         includePct("x" + key + "c") && includePct("x" + key + "t")
-          ? isProfile || isDialog || (!includeCurrentOnce && !includeTargetOnce)
-            ? monthlyDiff
-            : {
-                text: `${monthlyDiff.text} (${onceDiff > 0 ? "+" : ""}${fmt(onceDiff)} руб. разово)`,
-                cls: monthlyDiff.cls,
-              }
+          ? monthlyDiff
           : { text: "не учитывается", cls: "" };
       const diff = document.createElement("td");
       diff.textContent = c.text;
       diff.className = c.cls;
       tr.appendChild(diff);
       const onceText = isSingle()
-        ? includeCurrentOnce
+        ? currentNewQty
           ? `${fmt(onceCur)} руб.`
           : ""
-        : !includeCurrentOnce && !includeTargetOnce
+        : !currentNewQty && !targetNewQty
           ? ""
           : `${fmt(onceCur)} → ${fmt(onceTgt)} (${onceDiff > 0 ? "+" : ""}${fmt(onceDiff)}) руб.`;
       tr.appendChild(onceTd(onceText));
       body.appendChild(tr);
+
+      if (!isProfile && !isDialog) {
+        const onceRow = document.createElement("tr");
+        onceRow.className = "new-number-row";
+        onceRow.dataset.parentService = key;
+        const labelCell = document.createElement("td");
+        labelCell.textContent = `Новые номера (${fmt(t.once)} руб. за подключение)`;
+        const blankCells = (count) =>
+          Array.from({ length: count }, () => document.createElement("td"));
+        onceRow.append(
+          labelCell,
+          (() => {
+            const cell = document.createElement("td");
+            cell.append(oncePaymentInput("current"));
+            return cell;
+          })(),
+          ...blankCells(2),
+          (() => {
+            const cell = document.createElement("td");
+            cell.append(oncePaymentInput("target"));
+            return cell;
+          })(),
+          ...blankCells(2),
+          (() => {
+            const cell = document.createElement("td");
+            cell.textContent = `${onceDiff > 0 ? "+" : ""}${fmt(onceDiff)} руб.`;
+            cell.className = onceDiff > 0 ? "pos" : onceDiff < 0 ? "neg" : "";
+            return cell;
+          })(),
+          onceTd(),
+        );
+        body.appendChild(onceRow);
+      }
     });
 
   curSum += extraCur;
@@ -518,7 +561,8 @@ function render() {
         `На тарифе «${TARIFF_LABELS[tariff]}» с SIM-картами T2 не работают схема IVR-меню, группы и последовательное распределение.`,
       );
     }
-    const mobileQty = column === "current" ? qtys.nMobile : targetNumberQtys.nMobile;
+    const mobile = NUMBER_TYPES.find((type) => type.id === "nMobile");
+    const mobileQty = mobile ? numberQty(mobile, column) : 0;
     if (tariff === "virtual_number" && mobileQty > 0) {
       serviceWarnings.set("nMobile", [
         ...(serviceWarnings.get("nMobile") || []),
@@ -527,7 +571,6 @@ function render() {
     }
   });
 
-  const numberQuantities = [qtys, targetNumberQtys];
   NUMBER_TYPES.forEach(({ id }) => {
     if (!extras.includes(id)) return;
     const warnings = [
@@ -535,7 +578,11 @@ function render() {
       ...numberWarningsByColumn.target,
       ...(serviceWarnings.get(id) || []),
     ];
-    if (numberQuantities.some((quantities) => quantities[id] > 0)) {
+    const type = NUMBER_TYPES.find((numberType) => numberType.id === id);
+    if (
+      type &&
+      (numberQty(type, "current") > 0 || numberQty(type, "target") > 0)
+    ) {
       serviceWarnings.set(id, [
         ...(serviceWarnings.get(id) || []),
         ...warnings,
@@ -571,47 +618,63 @@ function render() {
   kcTip.dataset.tooltip = kcWarnings.join("\n");
   kcTip.setAttribute("aria-label", kcWarnings.join(" ") || "Ограничение подключения КЦ");
 
-  // Итоговая строка с разницей в руб./мес.
+  // Ежемесячные и разовые итоги выводятся раздельно, чтобы их нельзя было смешать.
   const diffSum = tgtSum - curSum;
   const diffOnce = extraOnceTgt - extraOnceCur;
-  const hasCurrentNumberService = extras.some(
-    (key) =>
-      numberOnceEnabled.current[key] &&
-      NUMBER_TYPES.some((numberType) => numberType.id === key),
-  );
-  const hasTargetNumberService = extras.some(
-    (key) =>
-      numberOnceEnabled.target[key] &&
-      NUMBER_TYPES.some((numberType) => numberType.id === key),
-  );
-  const hasNumberService = hasCurrentNumberService || hasTargetNumberService;
-  const cells = [
+  const diffNewMonthly = newNumbersMonthlyTgt - newNumbersMonthlyCur;
+  const hasCurrentNumberService = extraOnceCur > 0;
+  const hasTargetNumberService = extraOnceTgt > 0;
+  const monthlyCells = [
     "Итого в месяц",
-    `${fmt(curSum)} руб./мес.${hasCurrentNumberService ? ` (${fmt(extraOnceCur)} руб. разово)` : ""}`,
+    `${fmt(curSum)} руб./мес.`,
     "",
     "",
-    `${fmt(tgtSum)} руб./мес.${hasTargetNumberService ? ` (${fmt(extraOnceTgt)} руб. разово)` : ""}`,
+    `${fmt(tgtSum)} руб./мес.`,
     "",
     "",
-    `${diffSum > 0 ? "+" : ""}${fmt(diffSum)} руб./мес.${hasNumberService ? ` (${diffOnce > 0 ? "+" : ""}${fmt(diffOnce)} руб. разово)` : ""}`,
-    hasNumberService
-      ? isSingle()
-        ? hasCurrentNumberService
-          ? `${fmt(extraOnceCur)} руб.`
-          : ""
-        : `${fmt(extraOnceCur)} → ${fmt(extraOnceTgt)} (${diffOnce > 0 ? "+" : ""}${fmt(diffOnce)}) руб.`
-      : "",
+    `${diffSum > 0 ? "+" : ""}${fmt(diffSum)} руб./мес.`,
+    "",
   ];
-  const tr = document.createElement("tr");
-  cells.forEach((text, i) => {
+  const monthlyRow = document.createElement("tr");
+  monthlyCells.forEach((text, i) => {
     const td = document.createElement("td");
     td.textContent = text;
     if (i === 7 && diffSum !== 0) td.className = diffSum > 0 ? "pos" : "neg";
     if (i === 8) td.className = "once-col";
-    tr.appendChild(td);
+    monthlyRow.appendChild(td);
   });
+
+  const footerRows = [monthlyRow];
+  if (hasCurrentNumberService || hasTargetNumberService) {
+    const onceCells = [
+      "Новые номера: подключение и месяц",
+      `${fmt(extraOnceCur)} руб. разово + ${fmt(newNumbersMonthlyCur)} руб./мес.`,
+      "",
+      "",
+      isSingle()
+        ? ""
+        : `${fmt(extraOnceTgt)} руб. разово + ${fmt(newNumbersMonthlyTgt)} руб./мес.`,
+      "",
+      "",
+      isSingle()
+        ? ""
+        : `${diffOnce > 0 ? "+" : ""}${fmt(diffOnce)} руб. разово; ${diffNewMonthly > 0 ? "+" : ""}${fmt(diffNewMonthly)} руб./мес.`,
+      "",
+    ];
+    const onceRow = document.createElement("tr");
+    onceRow.className = "once-total-row";
+    onceCells.forEach((text, i) => {
+      const td = document.createElement("td");
+      td.textContent = text;
+      if (i === 7 && diffOnce !== 0) td.className = diffOnce > 0 ? "pos" : "neg";
+      if (i === 8) td.className = "once-col";
+      onceRow.appendChild(td);
+    });
+    footerRows.push(onceRow);
+  }
+
   mainTotals = { cur: curSum, tgt: tgtSum };
-  $("foot").replaceChildren(tr);
+  $("foot").replaceChildren(...footerRows);
 }
 
 // Подключает выпадающий список подсказок к полю ввода; возвращает функцию его скрытия

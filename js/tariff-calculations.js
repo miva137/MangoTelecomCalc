@@ -35,10 +35,10 @@ function compare(a, b) {
   return { text: show(b) + " (не сравнимо)", cls: "" };
 }
 
-// Возвращает целое неотрицательное количество номеров для колонки сравнения
+// Возвращает общее количество введённых номеров: текущих и новых подключений
 function numberQty(t, column = "current") {
   const source = column === "target" ? targetNumberQtys : qtys;
-  return source[t.id] || 0;
+  return (source[t.id] || 0) + (newNumberQtys[column][t.id] || 0);
 }
 
 // Считает превышение лимита номеров тарифа и плату за номера сверх лимита

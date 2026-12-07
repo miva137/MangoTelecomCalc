@@ -17,6 +17,7 @@ function exportServiceText(td) {
 
 function collectExportRows(body, prefix = "") {
   return [...body.rows]
+    .filter((row) => !row.classList.contains("new-number-row"))
     .filter((row) => {
       const current = row.cells[2].querySelector("input")?.checked ?? true;
       const target = row.cells[5].querySelector("input")?.checked ?? true;
@@ -81,7 +82,7 @@ function buildExportData() {
     const total = kcOn
       ? exportCellText($("kcFoot").rows[1].cells[1])
       : exportCellText($("foot").rows[0].cells[1]);
-    data.push(["Итоговая сумма", total, ""]);
+    data.push(["Итоговая сумма в месяц", total, ""]);
   } else {
     const totalRow = kcOn ? $("kcFoot").rows[1] : $("foot").rows[0];
     data.push([
@@ -92,6 +93,28 @@ function buildExportData() {
       "",
       exportCellText(totalRow.cells[7]),
     ]);
+  }
+
+  const onceRow = [...$("foot").rows].find(
+    (row) => row.classList.contains("once-total-row"),
+  );
+  if (onceRow) {
+    data.push(
+      single
+        ? [
+            exportCellText(onceRow.cells[0]),
+            exportCellText(onceRow.cells[1]),
+            "",
+          ]
+        : [
+            exportCellText(onceRow.cells[0]),
+            exportCellText(onceRow.cells[1]),
+            "",
+            exportCellText(onceRow.cells[4]),
+            "",
+            exportCellText(onceRow.cells[7]),
+          ],
+    );
   }
   return [header, ...data];
 }
@@ -233,7 +256,8 @@ function createXlsx(rows) {
     .join("");
   const dataRows = rows
     .map((row, rowIndex) => {
-      const style = rowIndex === 0 ? 1 : rowIndex === rows.length - 1 ? 2 : 0;
+      const isTotal = String(row[0] ?? "").startsWith("Итого");
+      const style = rowIndex === 0 ? 1 : isTotal ? 2 : 0;
       const cells = row
         .map((value, columnIndex) => {
           const reference = `${excelColumnName(columnIndex)}${rowIndex + 1}`;
