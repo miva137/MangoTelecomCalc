@@ -647,7 +647,7 @@ function render() {
   const footerRows = [monthlyRow];
   if (hasCurrentNumberService || hasTargetNumberService) {
     const onceCells = [
-      "Новые номера: подключение и месяц",
+      "Новые номера: ",
       `${fmt(extraOnceCur)} руб. разово + ${fmt(newNumbersMonthlyCur)} руб./мес.`,
       "",
       "",
