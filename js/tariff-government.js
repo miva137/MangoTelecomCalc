@@ -7,6 +7,7 @@ const DAYS_IN_MONTH = 30;
 let governmentSelected = [];
 const governmentExtraSelected = [];
 const governmentNumberQty = {};
+const governmentNumberOnceEnabled = {};
 let governmentStorageGb = 0.05;
 
 function governmentFeatureRows() {
@@ -110,6 +111,7 @@ function renderGovernmentChips() {
     makeChip(EXTRA_ITEMS.find((item) => item.key === key).label, () => {
       governmentExtraSelected.splice(governmentExtraSelected.indexOf(key), 1);
       delete governmentNumberQty[key];
+      delete governmentNumberOnceEnabled[key];
       update();
     }),
   );
@@ -204,6 +206,12 @@ function renderGovernmentCalculation() {
     GOVERNMENT_TARIFF_MONTHLY +
     additionalUsers * GOVERNMENT_ADDITIONAL_USER_MONTHLY;
   const servicesBody = $("governmentServicesBody");
+  const hasOnceColumn = governmentExtraSelected.some(
+    (key) =>
+      NUMBER_TYPES.some((number) => number.id === key) &&
+      governmentNumberOnceEnabled[key] === true,
+  );
+  $("governmentOnceHeader").hidden = !hasOnceColumn;
   const renderServiceRows = (months = null) => {
     const monthlyValue = (monthly) => fmt(monthly) + " руб.";
     const contractValue = (monthly) =>
@@ -212,7 +220,7 @@ function renderGovernmentCalculation() {
       const data = GOVERNMENT_TARIFF_DATA.rows[index];
       const monthly = governmentFeatureMonthly(index);
       if (!isStorage(data)) {
-        return [data.parameter, "—", monthlyValue(monthly), contractValue(monthly)];
+        return [data.parameter, "✓", monthlyValue(monthly), contractValue(monthly)];
       }
       const select = document.createElement("select");
       storageOptions("maximum").forEach((gb) => {
@@ -227,29 +235,84 @@ function renderGovernmentCalculation() {
     });
     const numberRows = governmentExtraSelected.map((key) => {
       const item = EXTRA_ITEMS.find((extra) => extra.key === key);
-      const select = document.createElement("select");
       const firstQuantity = key === "dialogs" ? 0 : 1;
-      for (let quantity = firstQuantity; quantity <= 100; quantity += 1) {
-        select.add(new Option(String(quantity), quantity));
+      const number = NUMBER_TYPES.find((numberItem) => numberItem.id === key);
+      const quantityControl = document.createElement("div");
+      if (number) {
+        const input = document.createElement("input");
+        input.className = "qty number-qty number-no-spinner";
+        input.type = "text";
+        input.inputMode = "numeric";
+        input.value = governmentNumberQty[key] ?? 1;
+        input.setAttribute("aria-label", `Количество: ${item.label}`);
+        input.dataset.governmentQuantity = key;
+        input.oninput = () => {
+          const digits = input.value.replace(/\D/g, "");
+          governmentNumberQty[key] = Number(digits) || 0;
+          update();
+          const again = document.querySelector(
+            `[data-government-quantity="${key}"]`,
+          );
+          again?.focus();
+          again?.setSelectionRange(again.value.length, again.value.length);
+        };
+        quantityControl.appendChild(input);
+      } else {
+        const select = document.createElement("select");
+        for (let quantity = firstQuantity; quantity <= 100; quantity += 1) {
+          select.add(new Option(String(quantity), quantity));
+        }
+        select.value = governmentNumberQty[key] ?? firstQuantity;
+        select.onchange = () => {
+          governmentNumberQty[key] = Number(select.value);
+          update();
+        };
+        quantityControl.appendChild(customSelect(select));
       }
-      select.value = governmentNumberQty[key] ?? firstQuantity;
-      select.onchange = () => {
-        governmentNumberQty[key] = Number(select.value);
-        update();
-      };
+      if (number) {
+        governmentNumberOnceEnabled[key] ??= false;
+        const onceToggle = document.createElement("label");
+        onceToggle.className = "once-toggle";
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = governmentNumberOnceEnabled[key];
+        checkbox.setAttribute(
+          "aria-label",
+          `Учитывать разовый платёж: ${item.label}`,
+        );
+        checkbox.onchange = () => {
+          governmentNumberOnceEnabled[key] = checkbox.checked;
+          update();
+        };
+        onceToggle.append(checkbox, " Разовый платёж");
+        quantityControl.appendChild(onceToggle);
+      }
       const monthly = governmentExtraMonthly(key);
-      return [item.label, customSelect(select), monthlyValue(monthly), contractValue(monthly)];
+      const once = number && governmentNumberOnceEnabled[key]
+        ? number.once * (governmentNumberQty[key] ?? firstQuantity)
+        : 0;
+      return [
+        item.label,
+        quantityControl,
+        monthlyValue(monthly),
+        contractValue(monthly),
+        ...(hasOnceColumn ? [number && once ? fmt(once) + " руб." : "—"] : []),
+      ];
     });
+    const rows = [
+      ["Максимальная для гос. компаний", "✓", monthlyValue(GOVERNMENT_TARIFF_MONTHLY), contractValue(GOVERNMENT_TARIFF_MONTHLY)],
+      ["Дополнительные пользователи", additionalUsers + " чел.", monthlyValue(additionalUsers * GOVERNMENT_ADDITIONAL_USER_MONTHLY), contractValue(additionalUsers * GOVERNMENT_ADDITIONAL_USER_MONTHLY)],
+      ["Услуги исходящей связи", "✓", monthlyValue(calls), contractValue(calls)],
+      ["Этикетка", "✓", monthlyValue(labelMonthly), contractValue(labelMonthly)],
+      ["МАВ", "✓", monthlyValue(mavMonthly), contractValue(mavMonthly)],
+      ...selectedRows,
+      ...numberRows,
+    ];
+    if (hasOnceColumn) {
+      rows.slice(0, 5 + governmentSelected.length).forEach((row) => row.push("—"));
+    }
     servicesBody.replaceChildren(
-      ...[
-        ["Максимальная для гос. компаний", "—", monthlyValue(GOVERNMENT_TARIFF_MONTHLY), contractValue(GOVERNMENT_TARIFF_MONTHLY)],
-        ["Дополнительные пользователи", additionalUsers + " чел.", monthlyValue(additionalUsers * GOVERNMENT_ADDITIONAL_USER_MONTHLY), contractValue(additionalUsers * GOVERNMENT_ADDITIONAL_USER_MONTHLY)],
-        ["Услуги исходящей связи", "—", monthlyValue(calls), contractValue(calls)],
-        ["Этикетка", "—", monthlyValue(labelMonthly), contractValue(labelMonthly)],
-        ["МАВ", "—", monthlyValue(mavMonthly), contractValue(mavMonthly)],
-        ...selectedRows,
-        ...numberRows,
-      ].map((values) => {
+      ...rows.map((values) => {
         const row = document.createElement("tr");
         values.forEach((value) => {
           const cell = document.createElement("td");

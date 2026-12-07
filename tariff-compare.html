@@ -92,18 +92,15 @@
       </div>
       <div class="field">
         <label for="governmentTariff">Тариф</label>
-        <select id="governmentTariff">
-          <option value="maximum-government">Максимальная для гос. компаний — 4 800 руб./мес.</option>
-        </select>
+        <input class="qty" type="text" id="governmentTariff" value="Максимальная для гос. компаний" readonly>
       </div>
       <div class="field">
         <label for="governmentUsers">Количество пользователей</label>
-        <input class="qty number-no-spinner" type="number" id="governmentUsers" min="3" step="1" value="3" inputmode="numeric">
-        <div class="field-help">3 пользователя включено, далее 190 руб./мес. за пользователя</div>
+        <input class="qty number-no-spinner" type="number" id="governmentUsers" min="3" step="1" inputmode="numeric">
       </div>
       <div class="field">
         <label for="governmentCalls">Услуги исходящей связи в мес., руб.</label>
-        <input class="qty number-no-spinner" type="number" id="governmentCalls" min="0" step="0.01" value="0" inputmode="decimal">
+        <input class="qty number-no-spinner" type="number" id="governmentCalls" min="0" step="0.01" inputmode="decimal">
       </div>
     </div>
     <div class="row government-feature-picker">
@@ -127,13 +124,14 @@
           <th>Количество</th>
           <th>Стоимость за месяц, руб.</th>
           <th>Стоимость за контракт, руб.</th>
+          <th id="governmentOnceHeader" hidden>Разовый платёж, руб.</th>
         </tr>
       </thead>
       <tbody id="governmentServicesBody"></tbody>
     </table>
     <div class="government-summary">
       <div><span>Период</span><strong id="governmentPeriod">Выберите даты</strong></div>
-      <div><span>Тариф и пользователи за контракт</span><strong id="governmentSubscription">—</strong></div>
+      <div><span>Услуги по предоставлению IP-телефонии</span><strong id="governmentSubscription">—</strong></div>
       <div class="government-total"><span>Итого за контракт</span><strong id="governmentTotal">—</strong></div>
     </div>
   </div>
