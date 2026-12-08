@@ -2,12 +2,9 @@
 function renderedVatsRows(cur, tgt) {
   const indexes = [0];
   if (product === "kc") {
-    const licenseIndex = KC_DATA.rows.findIndex(
-      (row) => row.parameter === "Доп.лицензия",
-    );
-    if (licenseIndex >= 0 && !indexes.includes(licenseIndex)) {
-      indexes.push(licenseIndex);
-    }
+    selected.forEach((index) => {
+      if (!indexes.includes(index)) indexes.push(index);
+    });
     return indexes;
   }
   const activeTariffs = isSingle() ? [cur] : [cur, tgt];
@@ -28,11 +25,6 @@ function renderedVatsRows(cur, tgt) {
       }
     });
   }
-  VATS_DATA.rows.forEach((row, index) => {
-    if (DEFAULT_FEATURES.includes(row.parameter) && !indexes.includes(index)) {
-      indexes.push(index);
-    }
-  });
   selected.forEach((index) => {
     if (!indexes.includes(index)) indexes.push(index);
   });

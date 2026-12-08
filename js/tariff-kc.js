@@ -41,10 +41,6 @@ function renderKc() {
   $("kcTarget").closest(".field").hidden =
     on && !isSingle() && $("target").value === "virtual_number";
   if (!on) return;
-  // При первом включении и после переключения блока восстанавливаем дефолтный набор КЦ
-  if (kcState.selected.length === 0) {
-    kcResetToDefaults();
-  }
   const single = isSingle();
   $("kcTargetField").hidden =
     single || $("target").value === "virtual_number";
