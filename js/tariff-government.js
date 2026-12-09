@@ -7,7 +7,7 @@ const DAYS_IN_MONTH = 30;
 let governmentSelected = [];
 const governmentExtraSelected = [];
 const governmentNumberQty = {};
-const governmentNumberOnceEnabled = {};
+const governmentNewNumberQty = {};
 let governmentStorageGb = 0.05;
 
 function governmentFeatureRows() {
@@ -111,7 +111,7 @@ function renderGovernmentChips() {
     makeChip(EXTRA_ITEMS.find((item) => item.key === key).label, () => {
       governmentExtraSelected.splice(governmentExtraSelected.indexOf(key), 1);
       delete governmentNumberQty[key];
-      delete governmentNumberOnceEnabled[key];
+      delete governmentNewNumberQty[key];
       update();
     }),
   );
@@ -129,6 +129,7 @@ function addGovernmentFeature() {
     governmentExtraSelected.push(match.extra);
     if (NUMBER_TYPES.some((item) => item.id === match.extra)) {
       governmentNumberQty[match.extra] ??= 1;
+      governmentNewNumberQty[match.extra] ??= 0;
     }
   } else if (!governmentSelected.includes(match.idx)) {
     governmentSelected.push(match.idx);
@@ -206,12 +207,6 @@ function renderGovernmentCalculation() {
     GOVERNMENT_TARIFF_MONTHLY +
     additionalUsers * GOVERNMENT_ADDITIONAL_USER_MONTHLY;
   const servicesBody = $("governmentServicesBody");
-  const hasOnceColumn = governmentExtraSelected.some(
-    (key) =>
-      NUMBER_TYPES.some((number) => number.id === key) &&
-      governmentNumberOnceEnabled[key] === true,
-  );
-  $("governmentOnceHeader").hidden = !hasOnceColumn;
   const renderServiceRows = (months = null) => {
     const monthlyValue = (monthly) => fmt(monthly) + " руб.";
     const contractValue = (monthly) =>
@@ -233,7 +228,7 @@ function renderGovernmentCalculation() {
       };
       return [data.parameter, customSelect(select), monthlyValue(monthly), contractValue(monthly)];
     });
-    const numberRows = governmentExtraSelected.map((key) => {
+    const numberRows = governmentExtraSelected.flatMap((key) => {
       const item = EXTRA_ITEMS.find((extra) => extra.key === key);
       const firstQuantity = key === "dialogs" ? 0 : 1;
       const number = NUMBER_TYPES.find((numberItem) => numberItem.id === key);
@@ -269,34 +264,53 @@ function renderGovernmentCalculation() {
         };
         quantityControl.appendChild(customSelect(select));
       }
-      if (number) {
-        governmentNumberOnceEnabled[key] ??= false;
-        const onceToggle = document.createElement("label");
-        onceToggle.className = "once-toggle";
-        const checkbox = document.createElement("input");
-        checkbox.type = "checkbox";
-        checkbox.checked = governmentNumberOnceEnabled[key];
-        checkbox.setAttribute(
-          "aria-label",
-          `Учитывать разовый платёж: ${item.label}`,
-        );
-        checkbox.onchange = () => {
-          governmentNumberOnceEnabled[key] = checkbox.checked;
-          update();
-        };
-        onceToggle.append(checkbox, " Разовый платёж");
-        quantityControl.appendChild(onceToggle);
-      }
       const monthly = governmentExtraMonthly(key);
-      const once = number && governmentNumberOnceEnabled[key]
-        ? number.once * (governmentNumberQty[key] ?? firstQuantity)
-        : 0;
-      return [
+      const serviceRow = [
         item.label,
         quantityControl,
         monthlyValue(monthly),
         contractValue(monthly),
-        ...(hasOnceColumn ? [number && once ? fmt(once) + " руб." : "—"] : []),
+      ];
+      if (!number) return [serviceRow];
+
+      const newQuantityControl = document.createElement("div");
+      newQuantityControl.className = "number-once-control";
+      const newQuantityLabel = document.createElement("label");
+      newQuantityLabel.textContent = "Количество:";
+      const newQuantityInput = document.createElement("input");
+      newQuantityInput.className = "qty number-new-qty";
+      newQuantityInput.type = "text";
+      newQuantityInput.inputMode = "numeric";
+      newQuantityInput.value = governmentNewNumberQty[key] ?? 0;
+      newQuantityInput.setAttribute(
+        "aria-label",
+        `Количество новых подключений: ${item.label}`,
+      );
+      newQuantityInput.dataset.governmentNewQuantity = key;
+      newQuantityInput.oninput = () => {
+        const digits = newQuantityInput.value.replace(/\D/g, "");
+        governmentNewNumberQty[key] = Number(digits) || 0;
+        update();
+        const again = document.querySelector(
+          `[data-government-new-quantity="${key}"]`,
+        );
+        again?.focus();
+        again?.setSelectionRange(again.value.length, again.value.length);
+      };
+      newQuantityLabel.append(" ", newQuantityInput);
+      const newQuantity = governmentNewNumberQty[key] ?? 0;
+      const onceAmount = number.once * newQuantity;
+      const onceSummary = document.createElement("span");
+      onceSummary.textContent = `${fmt(onceAmount)} руб. разово`;
+      newQuantityControl.append(newQuantityLabel, onceSummary);
+      return [
+        serviceRow,
+        [
+          `Новые номера (${fmt(number.once)} руб. за подключение)`,
+          newQuantityControl,
+          "—",
+          "—",
+        ],
       ];
     });
     const rows = [
@@ -308,12 +322,12 @@ function renderGovernmentCalculation() {
       ...selectedRows,
       ...numberRows,
     ];
-    if (hasOnceColumn) {
-      rows.slice(0, 5 + governmentSelected.length).forEach((row) => row.push("—"));
-    }
     servicesBody.replaceChildren(
       ...rows.map((values) => {
         const row = document.createElement("tr");
+        if (String(values[0]).startsWith("Новые номера (")) {
+          row.className = "new-number-row";
+        }
         values.forEach((value) => {
           const cell = document.createElement("td");
           if (value instanceof Node) cell.appendChild(value);
@@ -348,9 +362,14 @@ function renderGovernmentCalculation() {
     (sum, key) => sum + governmentExtraMonthly(key),
     0,
   );
+  const numbersOnceTotal = governmentExtraSelected.reduce((sum, key) => {
+    const number = NUMBER_TYPES.find((item) => item.id === key);
+    return sum + (number?.once ?? 0) * (governmentNewNumberQty[key] ?? 0);
+  }, 0);
   const servicesTotal =
     (calls + labelMonthly + mavMonthly + selectedMonthlyTotal + numbersMonthlyTotal) *
-    period.multiplier;
+      period.multiplier +
+    numbersOnceTotal;
   renderServiceRows(period.multiplier);
   $("governmentPeriod").textContent =
     period.months + " мес. " + period.days + " дн.";

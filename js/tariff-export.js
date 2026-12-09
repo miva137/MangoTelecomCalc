@@ -1,7 +1,10 @@
 function exportCellText(td) {
   const price = td.querySelector(".storage-price");
   const quantity = td.querySelector("input.number-qty, input.number-new-qty");
-  const text = price ? price.textContent.trim() : td.textContent.trim();
+  let text = price ? price.textContent.trim() : td.textContent.trim();
+  if (quantity?.classList.contains("number-new-qty")) {
+    text = text.replace(/^Количество:/, "Стоимость:");
+  }
   if (!quantity) return text;
   return `${text}\nКоличество: ${quantity.value || "0"}`;
 }
@@ -23,7 +26,6 @@ function collectExportRows(body, prefix = "") {
     target: exportCellText(row.cells[4]),
     targetDiscount: row.cells[6].querySelector("input")?.value || "",
     difference: exportCellText(row.cells[7]),
-    once: row.cells[8] ? exportCellText(row.cells[8]) : "",
   }));
 }
 
@@ -53,7 +55,6 @@ function buildExportData() {
     targetTariff,
     "Скидка нового, %",
     "Разница",
-    "Разово: текущий → новый (разница), руб.",
   ];
   const rows = collectExportRows($("body"));
   if (kcOn) rows.push(...collectExportRows($("kcBody"), "КЦ: "));
@@ -65,7 +66,6 @@ function buildExportData() {
     row.target,
     row.targetDiscount,
     row.difference,
-    row.once,
   ]);
   const onceRow = [...$("foot").rows].find((row) =>
     row.classList.contains("once-total-row"),
@@ -74,7 +74,9 @@ function buildExportData() {
   [onceRow, totalRow].filter(Boolean).forEach((row) => {
     const cells = Array.from(row.cells, (cell) => exportCellText(cell));
     while (cells.length < 9) cells.push("");
-    data.push(cells.filter((_, index) => index !== 2 && index !== 5));
+    data.push(
+      cells.filter((_, index) => index !== 2 && index !== 5 && index !== 8),
+    );
   });
   return [header, ...data];
 }
