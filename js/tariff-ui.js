@@ -245,6 +245,8 @@ function render() {
     packageOn &&
     (packageAvailable(cur) || packageAvailable(tgt))
   ) {
+    normalizePackageState("current", cur);
+    normalizePackageState("target", tgt);
     const curPkg = PACKAGE_PLANS[packageState.current];
     const tgtPkg = PACKAGE_PLANS[packageState.target];
     const curAvailable = packageAvailable(cur);
@@ -261,10 +263,10 @@ function render() {
     const first = document.createElement("td");
     first.textContent = PACKAGE_LABEL;
     tr.appendChild(first);
-    tr.appendChild(packagePriceCell("current", curText, curAvailable));
+    tr.appendChild(packagePriceCell("current", curText, curAvailable, cur));
     tr.appendChild(includeCell("pkgc"));
     tr.appendChild(discountCell("pkgc", false));
-    tr.appendChild(packagePriceCell("target", tgtText, tgtAvailable));
+    tr.appendChild(packagePriceCell("target", tgtText, tgtAvailable, tgt));
     tr.appendChild(includeCell("pkgt"));
     tr.appendChild(discountCell("pkgt", false));
     const diff = document.createElement("td");

@@ -216,10 +216,26 @@ const packageState = { current: 0, target: 0 };
 // Пакет на связь включён по умолчанию; удаляется кнопкой в строке таблицы
 let packageOn = true;
 const PACKAGE_LABEL = "Пакет на связь";
-function packageSelect(column) {
+const isBasicPackageTariff = (tariff) =>
+  standardTariffForBundle(tariff) === "basic";
+function normalizePackageState(column, tariff) {
+  if (
+    isBasicPackageTariff(tariff) &&
+    PACKAGE_PLANS[packageState[column]]?.price >= 10000
+  ) {
+    packageState[column] = 0;
+  }
+}
+function packageSelect(column, tariff) {
   const sel = document.createElement("select");
   sel.id = "package-" + column;
-  PACKAGE_PLANS.forEach((p, i) => sel.add(new Option(p.label, i)));
+  normalizePackageState(column, tariff);
+  const basicTariff = isBasicPackageTariff(tariff);
+  PACKAGE_PLANS.forEach((plan, index) => {
+    const option = new Option(plan.label, index);
+    option.disabled = basicTariff && plan.price >= 10000;
+    sel.add(option);
+  });
   sel.value = packageState[column];
   sel.onchange = () => {
     packageState[column] = Number(sel.value);
@@ -227,14 +243,14 @@ function packageSelect(column) {
   };
   return customSelect(sel);
 }
-function packagePriceCell(column, text, available) {
+function packagePriceCell(column, text, available, tariff) {
   const td = document.createElement("td");
   td.classList.add("storage-price-cell", "wide-select-cell");
   const price = document.createElement("div");
   price.className = "storage-price";
   price.textContent = text;
   td.appendChild(price);
-  if (available) td.appendChild(packageSelect(column));
+  if (available) td.appendChild(packageSelect(column, tariff));
   return td;
 }
 // Поле количества доп. профилей в строке стоимости профиля; делит значение с блоком доп. профилей
