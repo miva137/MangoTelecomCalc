@@ -1,6 +1,6 @@
 function exportCellText(td) {
   const price = td.querySelector(".storage-price");
-  const quantity = td.querySelector("input.number-qty");
+  const quantity = td.querySelector("input.number-qty, input.number-new-qty");
   const text = price ? price.textContent.trim() : td.textContent.trim();
   if (!quantity) return text;
   return `${text}\nКоличество: ${quantity.value || "0"}`;
@@ -16,21 +16,15 @@ function exportServiceText(td) {
 }
 
 function collectExportRows(body, prefix = "") {
-  return [...body.rows]
-    .filter((row) => !row.classList.contains("new-number-row"))
-    .filter((row) => {
-      const current = row.cells[2].querySelector("input")?.checked ?? true;
-      const target = row.cells[5].querySelector("input")?.checked ?? true;
-      return isSingle() ? current : current || target;
-    })
-    .map((row) => ({
-      service: prefix + exportServiceText(row.cells[0]),
-      current: exportCellText(row.cells[1]),
-      currentDiscount: row.cells[3].querySelector("input")?.value || "0",
-      target: exportCellText(row.cells[4]),
-      targetDiscount: row.cells[6].querySelector("input")?.value || "0",
-      difference: exportCellText(row.cells[7]),
-    }));
+  return [...body.rows].map((row) => ({
+    service: prefix + exportServiceText(row.cells[0]),
+    current: exportCellText(row.cells[1]),
+    currentDiscount: row.cells[3].querySelector("input")?.value || "",
+    target: exportCellText(row.cells[4]),
+    targetDiscount: row.cells[6].querySelector("input")?.value || "",
+    difference: exportCellText(row.cells[7]),
+    once: row.cells[8] ? exportCellText(row.cells[8]) : "",
+  }));
 }
 
 function buildExportData() {
@@ -52,70 +46,36 @@ function buildExportData() {
       : kcOn
         ? `ВАТС: ${mainTarget} / КЦ: ${kcTarget}`
         : mainTarget;
-  const header = single
-    ? ["Услуга", currentTariff, "Скидка, %"]
-    : [
-        "Услуга",
-        currentTariff,
-        "Скидка, %",
-        targetTariff,
-        "Скидка, %",
-        "Разница тарифов",
-      ];
+  const header = [
+    "Услуга",
+    currentTariff,
+    "Скидка текущего, %",
+    targetTariff,
+    "Скидка нового, %",
+    "Разница",
+    "Разово: текущий → новый (разница), руб.",
+  ];
   const rows = collectExportRows($("body"));
   if (kcOn) rows.push(...collectExportRows($("kcBody"), "КЦ: "));
 
-  const data = rows.map((row) =>
-    single
-      ? [row.service, row.current, row.currentDiscount]
-      : [
-          row.service,
-          row.current,
-          row.currentDiscount,
-          row.target,
-          row.targetDiscount,
-          row.difference,
-        ],
+  const data = rows.map((row) => [
+    row.service,
+    row.current,
+    row.currentDiscount,
+    row.target,
+    row.targetDiscount,
+    row.difference,
+    row.once,
+  ]);
+  const onceRow = [...$("foot").rows].find((row) =>
+    row.classList.contains("once-total-row"),
   );
-
-  if (single) {
-    const total = kcOn
-      ? exportCellText($("kcFoot").rows[1].cells[1])
-      : exportCellText($("foot").rows[0].cells[1]);
-    data.push(["Итоговая сумма в месяц", total, ""]);
-  } else {
-    const totalRow = kcOn ? $("kcFoot").rows[1] : $("foot").rows[0];
-    data.push([
-      exportCellText(totalRow.cells[0]),
-      exportCellText(totalRow.cells[1]),
-      "",
-      exportCellText(totalRow.cells[4]),
-      "",
-      exportCellText(totalRow.cells[7]),
-    ]);
-  }
-
-  const onceRow = [...$("foot").rows].find(
-    (row) => row.classList.contains("once-total-row"),
-  );
-  if (onceRow) {
-    data.push(
-      single
-        ? [
-            exportCellText(onceRow.cells[0]),
-            exportCellText(onceRow.cells[1]),
-            "",
-          ]
-        : [
-            exportCellText(onceRow.cells[0]),
-            exportCellText(onceRow.cells[1]),
-            "",
-            exportCellText(onceRow.cells[4]),
-            "",
-            exportCellText(onceRow.cells[7]),
-          ],
-    );
-  }
+  const totalRow = kcOn ? $("kcFoot").rows[1] : $("foot").rows[0];
+  [onceRow, totalRow].filter(Boolean).forEach((row) => {
+    const cells = Array.from(row.cells, (cell) => exportCellText(cell));
+    while (cells.length < 9) cells.push("");
+    data.push(cells.filter((_, index) => index !== 2 && index !== 5));
+  });
   return [header, ...data];
 }
 

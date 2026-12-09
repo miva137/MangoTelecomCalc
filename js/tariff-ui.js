@@ -432,11 +432,9 @@ function render() {
           again.setSelectionRange(again.value.length, again.value.length);
         };
         const newQty = newNumberQtys[column][key];
-        const discountMultiplier = column === "target" ? kT : kC;
-        const monthlyAmount = round2(t.monthly * newQty * discountMultiplier);
         const onceAmount = t.once * newQty;
         const summary = document.createElement("span");
-        summary.textContent = `${fmt(monthlyAmount)} руб./мес. + ${fmt(onceAmount)} руб. разово`;
+        summary.textContent = `${fmt(onceAmount)} руб. разово`;
         label.append(" ", input);
         wrapper.append(label, summary);
         return wrapper;
@@ -613,7 +611,6 @@ function render() {
   // Ежемесячные и разовые итоги выводятся раздельно, чтобы их нельзя было смешать.
   const diffSum = tgtSum - curSum;
   const diffOnce = extraOnceTgt - extraOnceCur;
-  const diffNewMonthly = newNumbersMonthlyTgt - newNumbersMonthlyCur;
   const hasCurrentNumberService = extraOnceCur > 0;
   const hasTargetNumberService = extraOnceTgt > 0;
   const monthlyCells = [
@@ -640,17 +637,13 @@ function render() {
   if (hasCurrentNumberService || hasTargetNumberService) {
     const onceCells = [
       "Новые номера: ",
-      `${fmt(extraOnceCur)} руб. разово + ${fmt(newNumbersMonthlyCur)} руб./мес.`,
+      `${fmt(extraOnceCur)} руб. разово`,
       "",
       "",
-      isSingle()
-        ? ""
-        : `${fmt(extraOnceTgt)} руб. разово + ${fmt(newNumbersMonthlyTgt)} руб./мес.`,
+      isSingle() ? "" : `${fmt(extraOnceTgt)} руб. разово`,
       "",
       "",
-      isSingle()
-        ? ""
-        : `${diffOnce > 0 ? "+" : ""}${fmt(diffOnce)} руб. разово; ${diffNewMonthly > 0 ? "+" : ""}${fmt(diffNewMonthly)} руб./мес.`,
+      isSingle() ? "" : `${diffOnce > 0 ? "+" : ""}${fmt(diffOnce)} руб. разово`,
       "",
     ];
     const onceRow = document.createElement("tr");
