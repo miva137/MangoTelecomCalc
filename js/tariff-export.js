@@ -1,12 +1,15 @@
-function exportCellText(td) {
+function exportCellText(td, additionalQuantity = 0, showNewQuantity = false) {
   const price = td.querySelector(".storage-price");
   const quantity = td.querySelector("input.number-qty, input.number-new-qty");
   let text = price ? price.textContent.trim() : td.textContent.trim();
   if (quantity?.classList.contains("number-new-qty")) {
     text = text.replace(/^Количество:/, "Стоимость:");
   }
-  if (!quantity) return text;
-  return `${text}\nКоличество: ${quantity.value || "0"}`;
+  if (!quantity || (!showNewQuantity && quantity.classList.contains("number-new-qty"))) {
+    return text;
+  }
+  const total = Number(quantity.value || 0) + Number(additionalQuantity || 0);
+  return `${text}\nКоличество: ${total}`;
 }
 
 function exportServiceText(td) {
@@ -19,14 +22,24 @@ function exportServiceText(td) {
 }
 
 function collectExportRows(body, prefix = "") {
-  return [...body.rows].map((row) => ({
-    service: prefix + exportServiceText(row.cells[0]),
-    current: exportCellText(row.cells[1]),
-    currentDiscount: row.cells[3].querySelector("input")?.value || "",
-    target: exportCellText(row.cells[4]),
-    targetDiscount: row.cells[6].querySelector("input")?.value || "",
-    difference: exportCellText(row.cells[7]),
-  }));
+  const rows = [...body.rows];
+  return rows.map((row, rowIndex) => {
+    const newNumberRow =
+      rows[rowIndex + 1]?.classList.contains("new-number-row")
+        ? rows[rowIndex + 1]
+        : null;
+    const additionalQuantity = (columnIndex) =>
+      newNumberRow?.cells[columnIndex]?.querySelector("input.number-new-qty")
+        ?.value || 0;
+    return {
+      service: prefix + exportServiceText(row.cells[0]),
+      current: exportCellText(row.cells[1], additionalQuantity(1)),
+      currentDiscount: row.cells[3].querySelector("input")?.value || "",
+      target: exportCellText(row.cells[4], additionalQuantity(4)),
+      targetDiscount: row.cells[6].querySelector("input")?.value || "",
+      difference: exportCellText(row.cells[7]),
+    };
+  });
 }
 
 function buildExportData() {
@@ -48,34 +61,44 @@ function buildExportData() {
       : kcOn
         ? `ВАТС: ${mainTarget} / КЦ: ${kcTarget}`
         : mainTarget;
-  const header = [
-    "Услуга",
-    currentTariff,
-    "Скидка текущего, %",
-    targetTariff,
-    "Скидка нового, %",
-    "Разница",
-  ];
+  const header = single
+    ? ["Услуга", currentTariff, "Скидка, %"]
+    : [
+        "Услуга",
+        currentTariff,
+        "Скидка текущего, %",
+        targetTariff,
+        "Скидка нового, %",
+        "Разница",
+      ];
   const rows = collectExportRows($("body"));
   if (kcOn) rows.push(...collectExportRows($("kcBody"), "КЦ: "));
 
-  const data = rows.map((row) => [
-    row.service,
-    row.current,
-    row.currentDiscount,
-    row.target,
-    row.targetDiscount,
-    row.difference,
-  ]);
-  const onceRow = [...$("foot").rows].find((row) =>
-    row.classList.contains("once-total-row"),
+  const data = rows.map((row) =>
+    single
+      ? [row.service, row.current, row.currentDiscount]
+      : [
+          row.service,
+          row.current,
+          row.currentDiscount,
+          row.target,
+          row.targetDiscount,
+          row.difference,
+        ],
   );
+  const onceRow = single
+    ? null
+    : [...$("foot").rows].find((row) =>
+        row.classList.contains("once-total-row"),
+      );
   const totalRow = kcOn ? $("kcFoot").rows[1] : $("foot").rows[0];
   [onceRow, totalRow].filter(Boolean).forEach((row) => {
     const cells = Array.from(row.cells, (cell) => exportCellText(cell));
     while (cells.length < 9) cells.push("");
     data.push(
-      cells.filter((_, index) => index !== 2 && index !== 5 && index !== 8),
+      single
+        ? [cells[0], cells[1], cells[3]]
+        : cells.filter((_, index) => index !== 2 && index !== 5 && index !== 8),
     );
   });
   return [header, ...data];
