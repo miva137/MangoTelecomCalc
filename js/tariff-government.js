@@ -8,7 +8,22 @@ let governmentSelected = [];
 const governmentExtraSelected = [];
 const governmentNumberQty = {};
 const governmentNewNumberQty = {};
+let governmentKcSelected = [];
+const governmentKcQty = {};
 let governmentStorageGb = 0.05;
+
+function resetGovernmentKcDefaults() {
+  governmentKcSelected = [];
+  Object.keys(governmentKcQty).forEach((key) => delete governmentKcQty[key]);
+  const licenseIndex = KC_DATA.rows.findIndex(
+    (row) => row.parameter === "Доп.лицензия",
+  );
+  if (KC_DATA.rows.length) governmentKcSelected.push(0);
+  if (licenseIndex >= 0) {
+    governmentKcSelected.push(licenseIndex);
+    governmentKcQty[licenseIndex] = 0;
+  }
+}
 
 function governmentFeatureRows() {
   const grouped = GOVERNMENT_TARIFF_DATA.rows
@@ -94,6 +109,37 @@ function governmentExtraMonthly(key) {
   return governmentNumberMonthly(key);
 }
 
+function governmentKcFeatureRows() {
+  return KC_DATA.rows
+    .map((row, idx) => ({ text: row.parameter, idx }))
+    .filter(({ idx }) => !governmentKcSelected.includes(idx));
+}
+
+function governmentKcValue(index) {
+  const tariff = $("governmentKcTariff").value;
+  const row = KC_DATA.rows[index];
+  const value = row.values[tariff] ?? "—";
+  const parsed = parseValue(value);
+  if (!parsed || parsed.unit !== "руб./мес.") return { monthly: 0, once: 0, text: value };
+  const multiplier = row.parameter === "Доп.лицензия"
+    ? governmentKcQty[index] ?? 0
+    : 1;
+  return {
+    monthly: parsed.num * multiplier,
+    once: 0,
+    text: multiplier === 1 ? value : `${fmt(parsed.num * multiplier)} руб./мес.`,
+  };
+}
+
+function governmentKcOnceTotal() {
+  const tariff = $("governmentKcTariff").value;
+  return governmentKcSelected.reduce((sum, index) => {
+    const value = KC_DATA.rows[index].values[tariff] ?? "";
+    const parsed = parseValue(value);
+    return sum + (parsed?.unit === "руб./разово" ? parsed.num : 0);
+  }, 0);
+}
+
 function renderGovernmentChips() {
   const chips = $("governmentChips");
   const featureChips = governmentSelected.map((index) =>
@@ -116,6 +162,15 @@ function renderGovernmentChips() {
     }),
   );
   chips.replaceChildren(...featureChips, ...numberChips);
+  $("governmentKcChips").replaceChildren(
+    ...governmentKcSelected.map((index) =>
+      makeChip(KC_DATA.rows[index].parameter, () => {
+        governmentKcSelected = governmentKcSelected.filter((item) => item !== index);
+        delete governmentKcQty[index];
+        update();
+      }),
+    ),
+  );
 }
 
 function addGovernmentFeature() {
@@ -138,6 +193,21 @@ function addGovernmentFeature() {
       governmentSelected,
       GOVERNMENT_TARIFF_DATA.rows[match.idx].parameter,
     );
+  }
+  input.value = "";
+  update();
+}
+
+function addGovernmentKcFeature() {
+  const input = $("governmentKcFeature");
+  const text = input.value.trim().toLowerCase();
+  const match = governmentKcFeatureRows().find(
+    (row) => row.text.toLowerCase() === text,
+  );
+  if (!match) return;
+  governmentKcSelected.push(match.idx);
+  if (KC_DATA.rows[match.idx].parameter === "Доп.лицензия") {
+    governmentKcQty[match.idx] ??= 0;
   }
   input.value = "";
   update();
@@ -180,16 +250,41 @@ function initGovernmentCalculation() {
     governmentFeatureRows,
     addGovernmentFeature,
   );
+  bindSuggest(
+    "governmentKcFeature",
+    "governmentKcSuggestList",
+    governmentKcFeatureRows,
+    addGovernmentKcFeature,
+  );
+  $("governmentKcTariff").onchange = update;
   $("governmentAdd").onclick = addGovernmentFeature;
   $("governmentClearServices").onclick = () => {
     governmentSelected.length = 0;
     governmentExtraSelected.length = 0;
+    Object.keys(governmentNumberQty).forEach(
+      (key) => delete governmentNumberQty[key],
+    );
+    Object.keys(governmentNewNumberQty).forEach(
+      (key) => delete governmentNewNumberQty[key],
+    );
+    governmentStorageGb = 0.05;
+    resetGovernmentKcDefaults();
+    $("governmentStart").value = "";
+    $("governmentEnd").value = "";
+    $("governmentUsers").value = "";
+    $("governmentCalls").value = "";
+    $("governmentKcTariff").value = "start";
     $("governmentFeature").value = "";
+    $("governmentKcFeature").value = "";
+    $("addKc").checked = false;
     update();
   };
 }
 
 function renderGovernmentCalculation() {
+  const kcEnabled = $("addKc").checked;
+  $("governmentKcSection").hidden = !kcEnabled;
+  if (kcEnabled && !governmentKcSelected.length) resetGovernmentKcDefaults();
   renderGovernmentChips();
   const startValue = $("governmentStart").value;
   const endValue = $("governmentEnd").value;
@@ -313,6 +408,37 @@ function renderGovernmentCalculation() {
         ],
       ];
     });
+    const kcRows = (kcEnabled ? governmentKcSelected : []).map((index) => {
+      const row = KC_DATA.rows[index];
+      const { monthly, text } = governmentKcValue(index);
+      let quantity = "✓";
+      if (row.parameter === "Доп.лицензия") {
+        const input = document.createElement("input");
+        input.className = "qty number-qty number-no-spinner";
+        input.type = "text";
+        input.inputMode = "numeric";
+        input.value = governmentKcQty[index] ?? 0;
+        input.setAttribute("aria-label", "Количество дополнительных лицензий КЦ");
+        input.dataset.governmentKcQuantity = index;
+        input.oninput = () => {
+          governmentKcQty[index] = Number(input.value.replace(/\D/g, "")) || 0;
+          update();
+          const again = document.querySelector(`[data-government-kc-quantity="${index}"]`);
+          again?.focus();
+          again?.setSelectionRange(again.value.length, again.value.length);
+        };
+        quantity = input;
+      }
+      const tariff = $("governmentKcTariff").value;
+      const parsed = parseValue(row.values[tariff] ?? "");
+      const once = parsed?.unit === "руб./разово" ? parsed.num : 0;
+      return [
+        `КЦ: ${row.parameter}`,
+        quantity,
+        monthly ? monthlyValue(monthly) : text,
+        once ? fmt(once) + " руб. разово" : contractValue(monthly),
+      ];
+    });
     const rows = [
       ["Максимальная для гос. компаний", "✓", monthlyValue(GOVERNMENT_TARIFF_MONTHLY), contractValue(GOVERNMENT_TARIFF_MONTHLY)],
       ["Дополнительные пользователи", additionalUsers + " чел.", monthlyValue(additionalUsers * GOVERNMENT_ADDITIONAL_USER_MONTHLY), contractValue(additionalUsers * GOVERNMENT_ADDITIONAL_USER_MONTHLY)],
@@ -321,6 +447,7 @@ function renderGovernmentCalculation() {
       ["МАВ", "✓", monthlyValue(mavMonthly), contractValue(mavMonthly)],
       ...selectedRows,
       ...numberRows,
+      ...kcRows,
     ];
     servicesBody.replaceChildren(
       ...rows.map((values) => {
@@ -366,10 +493,17 @@ function renderGovernmentCalculation() {
     const number = NUMBER_TYPES.find((item) => item.id === key);
     return sum + (number?.once ?? 0) * (governmentNewNumberQty[key] ?? 0);
   }, 0);
+  const kcMonthlyTotal = kcEnabled
+    ? governmentKcSelected.reduce(
+        (sum, index) => sum + governmentKcValue(index).monthly,
+        0,
+      )
+    : 0;
+  const kcOnceTotal = kcEnabled ? governmentKcOnceTotal() : 0;
   const servicesTotal =
-    (calls + labelMonthly + mavMonthly + selectedMonthlyTotal + numbersMonthlyTotal) *
-      period.multiplier +
-    numbersOnceTotal;
+    (calls + labelMonthly + mavMonthly + selectedMonthlyTotal +
+      numbersMonthlyTotal + kcMonthlyTotal) * period.multiplier +
+    numbersOnceTotal + kcOnceTotal;
   renderServiceRows(period.multiplier);
   $("governmentPeriod").textContent =
     period.months + " мес. " + period.days + " дн.";

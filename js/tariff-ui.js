@@ -610,11 +610,7 @@ function render() {
   kcTip.dataset.tooltip = kcWarnings.join("\n");
   kcTip.setAttribute("aria-label", kcWarnings.join(" ") || "Ограничение подключения КЦ");
 
-  // Ежемесячные и разовые итоги выводятся раздельно, чтобы их нельзя было смешать.
   const diffSum = tgtSum - curSum;
-  const diffOnce = extraOnceTgt - extraOnceCur;
-  const hasCurrentNumberService = extraOnceCur > 0;
-  const hasTargetNumberService = extraOnceTgt > 0;
   const monthlyCells = [
     "Итого в месяц",
     `${fmt(curSum)} руб./мес.`,
@@ -636,29 +632,6 @@ function render() {
   });
 
   const footerRows = [monthlyRow];
-  if (hasCurrentNumberService || hasTargetNumberService) {
-    const onceCells = [
-      "Новые номера: ",
-      `${fmt(extraOnceCur)} руб. разово`,
-      "",
-      "",
-      isSingle() ? "" : `${fmt(extraOnceTgt)} руб. разово`,
-      "",
-      "",
-      isSingle() ? "" : `${diffOnce > 0 ? "+" : ""}${fmt(diffOnce)} руб. разово`,
-      "",
-    ];
-    const onceRow = document.createElement("tr");
-    onceRow.className = "once-total-row";
-    onceCells.forEach((text, i) => {
-      const td = document.createElement("td");
-      td.textContent = text;
-      if (i === 7 && diffOnce !== 0) td.className = diffOnce > 0 ? "pos" : "neg";
-      if (i === 8) td.className = "once-col";
-      onceRow.appendChild(td);
-    });
-    footerRows.push(onceRow);
-  }
 
   mainTotals = { cur: curSum, tgt: tgtSum };
   $("foot").replaceChildren(...footerRows);

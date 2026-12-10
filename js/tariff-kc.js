@@ -182,7 +182,8 @@ const hideKcSuggest = bindSuggest(
 // Показ или скрытие блока КЦ при изменении флажка
 $("addKc").onchange = () => {
   if ($("addKc").checked) {
-    kcResetToDefaults();
+    if (isGovernmentMode()) resetGovernmentKcDefaults();
+    else kcResetToDefaults();
   }
   update();
 };

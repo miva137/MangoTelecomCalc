@@ -117,6 +117,27 @@
       </div>
     </div>
     <ul id="governmentChips"></ul>
+    <section id="governmentKcSection" hidden>
+    <div class="row government-kc-picker">
+      <div class="field">
+        <label for="governmentKcTariff">Тариф КЦ</label>
+        <select id="governmentKcTariff">
+          <option value="start">Старт</option>
+          <option value="optimum">Оптимум</option>
+          <option value="profi">Профи</option>
+          <option value="corporation">Корпорация</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="governmentKcFeature">Услуга КЦ из стандартного списка</label>
+        <div class="suggest">
+          <input class="qty" type="text" id="governmentKcFeature" autocomplete="off" placeholder="Начните вводить название">
+          <ul id="governmentKcSuggestList" class="suggest-list"></ul>
+        </div>
+      </div>
+    </div>
+    <ul id="governmentKcChips"></ul>
+    </section>
     <table class="government-services-table">
       <thead>
         <tr>
@@ -256,8 +277,8 @@
   <script src="js/tariff-options.js?v=20261203f"></script>
   <script src="js/tariff-ui.js?v=20261203f"></script>
   <script src="js/tariff-kc.js?v=20261203d"></script>
-  <script src="js/tariff-export.js?v=20261201"></script>
-  <script src="js/tariff-government.js?v=20261204c"></script>
+  <script src="js/tariff-export.js?v=20261210"></script>
+  <script src="js/tariff-government.js?v=20261209a"></script>
   <script src="js/tariff-init.js?v=20261203h"></script>
   <script>
     (() => {

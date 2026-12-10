@@ -314,6 +314,12 @@ body.government-mode .mode-card > .row:not(:first-child),
 body.government-mode .mode-dependent {
   display: none !important;
 }
+body.government-mode .mode-card > .row:not(:first-child) {
+  display: flex !important;
+}
+body.government-mode .mode-card > .row:not(:first-child) > .field:not(:first-child) {
+  display: none !important;
+}
 .government-card h2 {
   margin: 0 0 12px;
   color: var(--text-dark);
@@ -705,14 +711,16 @@ td.neg {
 /* Список выбранных функций в виде плашек */
 ul#chips,
 ul#kcChips,
-ul#governmentChips {
+ul#governmentChips,
+ul#governmentKcChips {
   list-style: none;
   padding: 0;
   margin: 12px 0 0;
 }
 ul#chips li,
 ul#kcChips li,
-ul#governmentChips li {
+ul#governmentChips li,
+ul#governmentKcChips li {
   display: inline-block;
   background: var(--orange-soft);
   color: var(--text-dark);
@@ -723,7 +731,8 @@ ul#governmentChips li {
 }
 ul#chips button,
 ul#kcChips button,
-ul#governmentChips button {
+ul#governmentChips button,
+ul#governmentKcChips button {
   background: none;
   border: none;
   color: var(--orange);
