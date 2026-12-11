@@ -475,6 +475,9 @@ function renderGovernmentCalculation() {
         ? "Дата окончания раньше начала"
         : "Выберите даты";
     $("governmentSubscription").textContent = "—";
+    $("governmentCallsTotal").textContent = "—";
+    $("governmentLabelTotal").textContent = "—";
+    $("governmentMavTotal").textContent = "—";
     $("governmentTotal").textContent = "—";
     return;
   }
@@ -507,6 +510,15 @@ function renderGovernmentCalculation() {
   renderServiceRows(period.multiplier);
   $("governmentPeriod").textContent =
     period.months + " мес. " + period.days + " дн.";
-  $("governmentSubscription").textContent = fmt(subscriptionTotal) + " руб.";
+  const ipTelephonyTotal =
+    subscriptionTotal +
+    (numbersMonthlyTotal + kcMonthlyTotal) * period.multiplier;
+  $("governmentSubscription").textContent = fmt(ipTelephonyTotal) + " руб.";
+  $("governmentCallsTotal").textContent =
+    fmt(calls * period.multiplier) + " руб.";
+  $("governmentLabelTotal").textContent =
+    fmt(labelMonthly * period.multiplier) + " руб.";
+  $("governmentMavTotal").textContent =
+    fmt(mavMonthly * period.multiplier) + " руб.";
   $("governmentTotal").textContent = fmt(subscriptionTotal + servicesTotal) + " руб.";
 }
