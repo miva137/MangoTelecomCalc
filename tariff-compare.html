@@ -151,12 +151,13 @@
     </table>
     <div class="government-summary">
       <div><span>Период</span><strong id="governmentPeriod">Выберите даты</strong></div>
-      <div><span>Услуги по предоставлению IP-телефонии</span><strong id="governmentSubscription">—</strong></div>
+      <div><span>Услуги по предоставлению доступа к IP-телефонии</span><strong id="governmentSubscription">—</strong></div>
       <div><span>Услуги связи согласно детализации</span><strong id="governmentCallsTotal">—</strong></div>
       <div><span>Этикетка</span><strong id="governmentLabelTotal">—</strong></div>
       <div><span>МАВ</span><strong id="governmentMavTotal">—</strong></div>
       <div class="government-total"><span>Итого за контракт</span><strong id="governmentTotal">—</strong></div>
     </div>
+    <div id="governmentExportHost"></div>
   </div>
 
   <!-- Поиск функции ВАТС с подсказками и список добавленных функций -->
@@ -204,6 +205,7 @@
         <select id="exportFormat">
           <option value="csv">CSV</option>
           <option value="xlsx">Excel (.xlsx)</option>
+          <option value="docx" id="governmentDocxFormat" hidden>Word (по образцу КП)</option>
         </select>
         <button id="exportResults" type="button">Скачать файл</button>
       </div>
@@ -278,9 +280,9 @@
   <script src="js/tariff-calculations.js?v=20261201"></script>
   <script src="js/tariff-state.js?v=20261203d"></script>
   <script src="js/tariff-options.js?v=20261203f"></script>
-  <script src="js/tariff-ui.js?v=20261203f"></script>
+  <script src="js/tariff-ui.js?v=20261211a"></script>
   <script src="js/tariff-kc.js?v=20261203d"></script>
-  <script src="js/tariff-export.js?v=20261210"></script>
+  <script src="js/tariff-export.js?v=20261211a"></script>
   <script src="js/tariff-government.js?v=20261209a"></script>
   <script src="js/tariff-init.js?v=20261203h"></script>
   <script>

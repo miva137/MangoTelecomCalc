@@ -61,9 +61,15 @@ function update() {
   const governmentMode = isGovernmentMode();
   document.body.classList.toggle("government-mode", governmentMode);
   $("governmentCard").hidden = !governmentMode;
+  $("governmentDocxFormat").hidden = !governmentMode;
+  $("governmentDocxFormat").disabled = !governmentMode;
   if (governmentMode) {
+    $("governmentExportHost").appendChild($("exportControls"));
     renderGovernmentCalculation();
     return;
+  }
+  if ($("exportFormat").value === "docx") {
+    $("exportFormat").value = "csv";
   }
   const single = isSingle();
   document.body.classList.toggle("single", single);

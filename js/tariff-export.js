@@ -160,7 +160,9 @@ function createStoredZip(entries) {
 
   entries.forEach(([name, content]) => {
     const nameBytes = encoder.encode(name);
-    const contentBytes = encoder.encode(content);
+    const contentBytes = typeof content === "string"
+      ? encoder.encode(content)
+      : new Uint8Array(content);
     const checksum = crc32(contentBytes);
     const localHeader = new ArrayBuffer(30);
     const localView = new DataView(localHeader);
@@ -222,6 +224,48 @@ function createStoredZip(entries) {
   return output;
 }
 
+async function readZipEntries(url) {
+  const archive = new Uint8Array(await (await fetch(url, { cache: "no-store" })).arrayBuffer());
+  const view = new DataView(archive.buffer, archive.byteOffset, archive.byteLength);
+  let endOffset = archive.length - 22;
+  while (endOffset >= 0 && view.getUint32(endOffset, true) !== 0x06054b50) endOffset -= 1;
+  if (endOffset < 0) throw new Error("Некорректный архив DOCX");
+  const entryCount = view.getUint16(endOffset + 10, true);
+  let centralOffset = view.getUint32(endOffset + 16, true);
+  const decoder = new TextDecoder();
+  const entries = [];
+  for (let index = 0; index < entryCount; index += 1) {
+    if (view.getUint32(centralOffset, true) !== 0x02014b50) {
+      throw new Error("Некорректный каталог DOCX");
+    }
+    const method = view.getUint16(centralOffset + 10, true);
+    const compressedSize = view.getUint32(centralOffset + 20, true);
+    const nameLength = view.getUint16(centralOffset + 28, true);
+    const extraLength = view.getUint16(centralOffset + 30, true);
+    const commentLength = view.getUint16(centralOffset + 32, true);
+    const localOffset = view.getUint32(centralOffset + 42, true);
+    const name = decoder.decode(archive.subarray(centralOffset + 46, centralOffset + 46 + nameLength));
+    const localNameLength = view.getUint16(localOffset + 26, true);
+    const localExtraLength = view.getUint16(localOffset + 28, true);
+    const dataOffset = localOffset + 30 + localNameLength + localExtraLength;
+    const compressed = archive.slice(dataOffset, dataOffset + compressedSize);
+    let content;
+    if (method === 0) {
+      content = compressed;
+    } else if (method === 8 && typeof DecompressionStream !== "undefined") {
+      const stream = new Blob([compressed]).stream().pipeThrough(
+        new DecompressionStream("deflate-raw"),
+      );
+      content = new Uint8Array(await new Response(stream).arrayBuffer());
+    } else {
+      throw new Error("Метод сжатия DOCX не поддерживается браузером");
+    }
+    entries.push([name, content]);
+    centralOffset += 46 + nameLength + extraLength + commentLength;
+  }
+  return entries;
+}
+
 function createXlsx(rows) {
   const xmlHeader = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
   const columnWidths = Array.from(
@@ -279,40 +323,149 @@ function createXlsx(rows) {
   ]);
 }
 
-$("exportResults").onclick = () => {
+function governmentExportValue(cell) {
+  const select = cell.querySelector("select");
+  if (select) return select.selectedOptions[0]?.textContent.trim() ?? select.value;
+  const input = cell.querySelector("input");
+  if (input) return input.value || "0";
+  return cell.textContent.trim();
+}
+
+function buildGovernmentExportData() {
+  const rows = [...$("governmentServicesBody").rows].map((row) => ({
+    service: row.cells[0].textContent.trim(),
+    quantity: governmentExportValue(row.cells[1]),
+    monthly: row.cells[2].textContent.trim(),
+    contract: row.cells[3].textContent.trim(),
+  }));
+  return {
+    vats: rows.filter((row) => !row.service.startsWith("КЦ:")),
+    kc: rows.filter((row) => row.service.startsWith("КЦ:")),
+    period: $("governmentPeriod").textContent.trim(),
+    total: $("governmentTotal").textContent.trim(),
+  };
+}
+
+function governmentSpreadsheetRows(data) {
+  return [
+    ["Услуга", "Количество", "Стоимость за месяц, руб.", "Стоимость за контракт, руб."],
+    ...[...data.vats, ...data.kc].map((row) => [
+      row.service,
+      row.quantity,
+      row.monthly,
+      row.contract,
+    ]),
+    ["Период", data.period, "", ""],
+    ["Итого за контракт", "", "", data.total],
+  ];
+}
+
+function setWordCellText(cell, text) {
+  const namespace = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+  const paragraphs = cell.getElementsByTagNameNS(namespace, "p");
+  let paragraph = paragraphs[0];
+  if (!paragraph) {
+    paragraph = cell.ownerDocument.createElementNS(namespace, "w:p");
+    cell.appendChild(paragraph);
+  }
+  [...paragraph.getElementsByTagNameNS(namespace, "r")].forEach((run) => run.remove());
+  const run = paragraph.ownerDocument.createElementNS(namespace, "w:r");
+  const textNode = paragraph.ownerDocument.createElementNS(namespace, "w:t");
+  textNode.textContent = String(text ?? "");
+  run.appendChild(textNode);
+  paragraph.appendChild(run);
+}
+
+function fillWordTable(table, rows, fiveColumns = true) {
+  const namespace = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+  const tableRows = [...table.getElementsByTagNameNS(namespace, "tr")];
+  const template = tableRows[1]?.cloneNode(true);
+  if (!template) return;
+  tableRows.slice(1).forEach((row) => row.remove());
+  rows.forEach((values) => {
+    const row = template.cloneNode(true);
+    const cells = [...row.getElementsByTagNameNS(namespace, "tc")];
+    const output = fiveColumns
+      ? [values.service, values.quantity, "", values.monthly, values.contract]
+      : values;
+    cells.forEach((cell, index) => setWordCellText(cell, output[index] ?? ""));
+    table.appendChild(row);
+  });
+}
+
+async function createGovernmentDocx() {
+  const entries = await readZipEntries("doc/Образец%20КП.docx");
+  const documentEntry = entries.find(([name]) => name === "word/document.xml");
+  if (!documentEntry) throw new Error("В шаблоне отсутствует word/document.xml");
+  const source = new TextDecoder().decode(documentEntry[1]);
+  const xml = new DOMParser().parseFromString(source, "application/xml");
+  if (xml.querySelector("parsererror")) throw new Error("Не удалось прочитать шаблон КП");
+  const namespace = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+  const tables = xml.getElementsByTagNameNS(namespace, "tbl");
+  const data = buildGovernmentExportData();
+  fillWordTable(tables[0], data.vats);
+  fillWordTable(tables[1], data.kc);
+  fillWordTable(tables[2], [["Период", data.period, "Итого за контракт", data.total]], false);
+  documentEntry[1] = new XMLSerializer().serializeToString(xml);
+  return createStoredZip(entries);
+}
+
+$("exportResults").onclick = async () => {
   const format = $("exportFormat").value;
-  const rows = buildExportData();
+  const governmentMode = isGovernmentMode();
+  if (format === "docx" && !governmentMode) {
+    $("exportFormat").value = "csv";
+    return;
+  }
+  const governmentData = governmentMode ? buildGovernmentExportData() : null;
+  const rows = governmentMode
+    ? governmentSpreadsheetRows(governmentData)
+    : buildExportData();
   const kcOn = !$("kcCard").hidden;
   const sectionName = $("mode").selectedOptions[0].textContent.trim();
   const productName = product === "kc" ? "КЦ" : kcOn ? "ВАТС + КЦ" : "ВАТС";
-  const fileName = `${sectionName} ${productName}.${format}`;
-  const content = format === "xlsx" ? createXlsx(rows) : createCsv(rows);
-  const mime =
-    format === "xlsx"
-      ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-      : "text/csv;charset=utf-8";
-  const url = URL.createObjectURL(new Blob([content], { type: mime }));
-  const exportWindow = window.open("", "_blank");
-  const startDownload = () => {
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = fileName;
-    link.click();
-  };
-  if (exportWindow) {
-    exportWindow.opener = null;
-    const document = exportWindow.document;
-    const downloadLink = document.createElement("a");
-    downloadLink.href = url;
-    downloadLink.download = fileName;
-    downloadLink.textContent = `Скачать ${fileName}`;
-    document.title = fileName;
-    document.body.replaceChildren(downloadLink);
-    downloadLink.click();
-  } else {
-    startDownload();
+  const fileName = `${sectionName} ${governmentMode ? "КП" : productName}.${format}`;
+  const button = $("exportResults");
+  button.disabled = true;
+  try {
+    const content = format === "docx"
+      ? await createGovernmentDocx()
+      : format === "xlsx"
+        ? createXlsx(rows)
+        : createCsv(rows);
+    const mime = format === "docx"
+      ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      : format === "xlsx"
+        ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        : "text/csv;charset=utf-8";
+    const url = URL.createObjectURL(new Blob([content], { type: mime }));
+    const exportWindow = window.open("", "_blank");
+    const startDownload = () => {
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = fileName;
+      link.click();
+    };
+    if (exportWindow) {
+      exportWindow.opener = null;
+      const document = exportWindow.document;
+      const downloadLink = document.createElement("a");
+      downloadLink.href = url;
+      downloadLink.download = fileName;
+      downloadLink.textContent = `Скачать ${fileName}`;
+      document.title = fileName;
+      document.body.replaceChildren(downloadLink);
+      downloadLink.click();
+    } else {
+      startDownload();
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (error) {
+    console.error(error);
+    alert("Не удалось сформировать выгрузку: " + error.message);
+  } finally {
+    button.disabled = false;
   }
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
 };
 
 // Экспорт таблиц в CSV/Excel и первичная инициализация общих блоков страницы.

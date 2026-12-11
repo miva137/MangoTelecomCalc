@@ -11,6 +11,7 @@ const governmentNewNumberQty = {};
 let governmentKcSelected = [];
 const governmentKcQty = {};
 let governmentStorageGb = 0.05;
+let governmentSipTrunkLines = 5;
 
 function resetGovernmentKcDefaults() {
   governmentKcSelected = [];
@@ -70,6 +71,7 @@ function governmentFeatureRows() {
 
 function governmentFeatureMonthly(index) {
   const row = GOVERNMENT_TARIFF_DATA.rows[index];
+  if (isSipTrunkLines(row)) return governmentSipTrunkLines * 80;
   const value = isStorage(row)
     ? fmt(storageExtraCost("maximum", governmentStorageGb)) + " руб./мес."
     : row.values[GOVERNMENT_TARIFF];
@@ -142,7 +144,9 @@ function governmentKcOnceTotal() {
 
 function renderGovernmentChips() {
   const chips = $("governmentChips");
-  const featureChips = governmentSelected.map((index) =>
+  const featureChips = governmentSelected
+    .filter((index) => !isSipTrunkLines(GOVERNMENT_TARIFF_DATA.rows[index]))
+    .map((index) =>
     makeChip(GOVERNMENT_TARIFF_DATA.rows[index].parameter, () => {
       const parameter = GOVERNMENT_TARIFF_DATA.rows[index].parameter;
       governmentSelected = removeDependentFeatures(
@@ -152,7 +156,7 @@ function renderGovernmentChips() {
       );
       update();
     }),
-  );
+    );
   const numberChips = governmentExtraSelected.map((key) =>
     makeChip(EXTRA_ITEMS.find((item) => item.key === key).label, () => {
       governmentExtraSelected.splice(governmentExtraSelected.indexOf(key), 1);
@@ -268,6 +272,7 @@ function initGovernmentCalculation() {
       (key) => delete governmentNewNumberQty[key],
     );
     governmentStorageGb = 0.05;
+    governmentSipTrunkLines = 5;
     resetGovernmentKcDefaults();
     $("governmentStart").value = "";
     $("governmentEnd").value = "";
@@ -309,6 +314,18 @@ function renderGovernmentCalculation() {
     const selectedRows = governmentSelected.map((index) => {
       const data = GOVERNMENT_TARIFF_DATA.rows[index];
       const monthly = governmentFeatureMonthly(index);
+      if (isSipTrunkLines(data)) {
+        const select = document.createElement("select");
+        SIP_TRUNK_LINE_PLANS.forEach(({ lines }) => {
+          select.add(new Option(`${lines} линий`, lines));
+        });
+        select.value = governmentSipTrunkLines;
+        select.onchange = () => {
+          governmentSipTrunkLines = Number(select.value);
+          update();
+        };
+        return [data.parameter, customSelect(select), monthlyValue(monthly), contractValue(monthly)];
+      }
       if (!isStorage(data)) {
         return [data.parameter, "✓", monthlyValue(monthly), contractValue(monthly)];
       }
@@ -512,7 +529,8 @@ function renderGovernmentCalculation() {
     period.months + " мес. " + period.days + " дн.";
   const ipTelephonyTotal =
     subscriptionTotal +
-    (numbersMonthlyTotal + kcMonthlyTotal) * period.multiplier;
+    (selectedMonthlyTotal + numbersMonthlyTotal + kcMonthlyTotal) * period.multiplier +
+    numbersOnceTotal + kcOnceTotal;
   $("governmentSubscription").textContent = fmt(ipTelephonyTotal) + " руб.";
   $("governmentCallsTotal").textContent =
     fmt(calls * period.multiplier) + " руб.";
