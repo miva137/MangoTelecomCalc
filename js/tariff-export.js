@@ -86,13 +86,15 @@ function buildExportData() {
           row.difference,
         ],
   );
-  const onceRow = single
-    ? null
-    : [...$("foot").rows].find((row) =>
-        row.classList.contains("once-total-row"),
-      );
   const totalRow = kcOn ? $("kcFoot").rows[1] : $("foot").rows[0];
-  [onceRow, totalRow].filter(Boolean).forEach((row) => {
+  const onceRows = single
+    ? []
+    : [$("foot"), ...(kcOn ? [$("kcFoot")] : [])].flatMap((footer) =>
+        [...footer.rows].filter((row) =>
+          row.classList.contains("once-total-row"),
+        ),
+      );
+  [totalRow, ...onceRows].filter(Boolean).forEach((row) => {
     const cells = Array.from(row.cells, (cell) => exportCellText(cell));
     while (cells.length < 9) cells.push("");
     data.push(

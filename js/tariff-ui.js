@@ -144,7 +144,9 @@ function render() {
   const body = $("body");
   body.replaceChildren();
   let curSum = 0,
-    tgtSum = 0;
+    tgtSum = 0,
+    curOnce = 0,
+    tgtOnce = 0;
   // Ячейка колонки разового платежа; видна только в режиме расчёта
   const onceTd = (text = "") => {
     const td = document.createElement("td");
@@ -181,8 +183,14 @@ function render() {
         : { text: "не учитывается", cls: "" };
     const pc = parseValue(curT),
       pt = parseValue(tgtT);
-    if (includeC && pc && pc.unit === "руб./мес.") curSum += pc.num;
-    if (includeT && pt && pt.unit === "руб./мес.") tgtSum += pt.num;
+    if (includeC && pc) {
+      if (pc.unit === "руб./мес.") curSum += pc.num;
+      if (pc.unit === "руб./разово") curOnce += pc.num;
+    }
+    if (includeT && pt) {
+      if (pt.unit === "руб./мес.") tgtSum += pt.num;
+      if (pt.unit === "руб./разово") tgtOnce += pt.num;
+    }
     const tr = document.createElement("tr");
     tr.dataset.service = r.parameter;
     const first = document.createElement("td");
@@ -631,9 +639,45 @@ function render() {
     monthlyRow.appendChild(td);
   });
 
+  const hasNewNumbers = [
+    ...Object.values(newNumberQtys.current),
+    ...Object.values(newNumberQtys.target),
+  ].some((quantity) => Number(quantity) > 0);
   const footerRows = [monthlyRow];
+  if (!isSingle() && hasNewNumbers) {
+    const firstPaymentCur = curSum + curOnce + extraOnceCur;
+    const firstPaymentTgt = tgtSum + tgtOnce + extraOnceTgt;
+    const firstPaymentDiff = firstPaymentTgt - firstPaymentCur;
+    const onceTotalRow = document.createElement("tr");
+    onceTotalRow.className = "once-total-row";
+    [
+      "Итого с разовыми платежами",
+      `${fmt(firstPaymentCur)} руб.`,
+      "",
+      "",
+      `${fmt(firstPaymentTgt)} руб.`,
+      "",
+      "",
+      `${firstPaymentDiff > 0 ? "+" : ""}${fmt(firstPaymentDiff)} руб.`,
+      "",
+    ].forEach((text, i) => {
+      const td = document.createElement("td");
+      td.textContent = text;
+      if (i === 7 && firstPaymentDiff !== 0) {
+        td.className = firstPaymentDiff > 0 ? "pos" : "neg";
+      }
+      if (i === 8) td.classList.add("once-col");
+      onceTotalRow.appendChild(td);
+    });
+    footerRows.push(onceTotalRow);
+  }
 
-  mainTotals = { cur: curSum, tgt: tgtSum };
+  mainTotals = {
+    cur: curSum,
+    tgt: tgtSum,
+    onceCur: curOnce + extraOnceCur,
+    onceTgt: tgtOnce + extraOnceTgt,
+  };
   $("foot").replaceChildren(...footerRows);
 }
 

@@ -19,18 +19,18 @@ function makeChip(label, onRemove) {
 }
 
 // Создаёт строку итогов для блока КЦ (с разницей между тарифами)
-function kcTotalRow(label, cur, tgt) {
+function kcTotalRow(label, cur, tgt, unit = "руб./мес.") {
   const diff = tgt - cur;
   const tr = document.createElement("tr");
   [
     label,
-    fmt(cur) + " руб./мес.",
+    `${fmt(cur)} ${unit}`,
     "",
     "",
-    fmt(tgt) + " руб./мес.",
+    `${fmt(tgt)} ${unit}`,
     "",
     "",
-    (diff > 0 ? "+" : "") + fmt(diff) + " руб./мес.",
+    `${diff > 0 ? "+" : ""}${fmt(diff)} ${unit}`,
   ].forEach((text, i) => {
     const td = document.createElement("td");
     td.textContent = text;

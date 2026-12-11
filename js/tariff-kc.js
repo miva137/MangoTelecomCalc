@@ -54,7 +54,9 @@ function renderKc() {
   const body = $("kcBody");
   body.replaceChildren();
   let curSum = 0,
-    tgtSum = 0;
+    tgtSum = 0,
+    curOnce = 0,
+    tgtOnce = 0;
   const kcCurrentUnavailable = $("current").value === "virtual_number";
   const kcTargetUnavailable =
     !single && $("target").value === "virtual_number";
@@ -93,8 +95,14 @@ function renderKc() {
           : { text: "не учитывается", cls: "" };
     const pc = parseValue(curT),
       pt = parseValue(tgtT);
-    if (includeC && pc && pc.unit === "руб./мес.") curSum += pc.num;
-    if (includeT && pt && pt.unit === "руб./мес.") tgtSum += pt.num;
+    if (includeC && pc) {
+      if (pc.unit === "руб./мес.") curSum += pc.num;
+      if (pc.unit === "руб./разово") curOnce += pc.num;
+    }
+    if (includeT && pt) {
+      if (pt.unit === "руб./мес.") tgtSum += pt.num;
+      if (pt.unit === "руб./разово") tgtOnce += pt.num;
+    }
     const tr = document.createElement("tr");
     const first = document.createElement("td");
     // Для лицензий добавляем поле ввода количества (как для номеров)
@@ -133,13 +141,26 @@ function renderKc() {
     body.appendChild(tr);
   });
   // Итоги КЦ и итог ВАТС + КЦ
+  const combinedMonthlyRow = kcTotalRow(
+    "Итого ВАТС + КЦ",
+    mainTotals.cur + curSum,
+    mainTotals.tgt + tgtSum,
+  );
+  const firstPaymentRow = kcTotalRow(
+    "Итого ВАТС + КЦ за первый месяц с разовыми платежами",
+    mainTotals.cur + curSum + mainTotals.onceCur + curOnce,
+    mainTotals.tgt + tgtSum + mainTotals.onceTgt + tgtOnce,
+    "руб.",
+  );
+  const hasNewNumbers = [
+    ...Object.values(newNumberQtys.current),
+    ...Object.values(newNumberQtys.target),
+  ].some((quantity) => Number(quantity) > 0);
+  firstPaymentRow.className = "once-total-row";
   $("kcFoot").replaceChildren(
     kcTotalRow("Итого КЦ", curSum, tgtSum),
-    kcTotalRow(
-      "Итого ВАТС + КЦ",
-      mainTotals.cur + curSum,
-      mainTotals.tgt + tgtSum,
-    ),
+    combinedMonthlyRow,
+    ...(single || !hasNewNumbers ? [] : [firstPaymentRow]),
   );
 }
 
