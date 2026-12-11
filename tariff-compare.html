@@ -65,16 +65,31 @@
         <select id="target"></select>
       </div>
     </div>
-    <!-- Чекбоксы выровнены по левому краю -->
-    <div class="row">
-      <div class="field" id="kcToggle" style="flex: 0 0 auto;">
+    <!-- Переключатели общих настроек расчёта -->
+    <div class="toggle-row">
+      <div class="toggle-item" id="kcToggle">
         <div class="field-label-row">
-          <label class="checkbox-chip"><input type="checkbox" id="addKc"> Добавить КЦ</label>
+          <label class="checkbox-chip">
+            <input type="checkbox" id="addKc">
+            <span class="toggle-track" aria-hidden="true"></span>
+            <span>Добавить КЦ</span>
+          </label>
           <button class="restriction-tip" id="kcRestriction" type="button" aria-label="Ограничение подключения КЦ" hidden></button>
         </div>
       </div>
-      <div class="field" style="flex: 0 0 auto;">
-        <label class="checkbox-chip"><input type="checkbox" id="showDiscounts" checked> Показать скидки</label>
+      <div class="toggle-item" id="discountToggle">
+        <label class="checkbox-chip">
+          <input type="checkbox" id="showDiscounts" checked>
+          <span class="toggle-track" aria-hidden="true"></span>
+          <span>Показать скидки</span>
+        </label>
+      </div>
+      <div class="toggle-item" id="priceIncreaseToggle">
+        <label class="checkbox-chip">
+          <input type="checkbox" id="applyPriceIncrease">
+          <span class="toggle-track" aria-hidden="true"></span>
+          <span>Учитывать повышение</span>
+        </label>
       </div>
     </div>
   </div>
