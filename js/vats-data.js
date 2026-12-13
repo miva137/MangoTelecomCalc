@@ -2667,3 +2667,17 @@ const VATS_DATA = {
       },
     ],
   };
+
+  for (const row of VATS_DATA.rows) {
+    row.newValues ??= {};
+    for (const [bundleTariff, standardTariff] of [
+      ["bundle_basic", "basic"],
+      ["bundle_extended", "extended"],
+      ["bundle_maximum", "maximum"],
+    ]) {
+      const standardValue = row.newValues[standardTariff];
+      if (typeof standardValue === "string" && standardValue.trim()) {
+        row.newValues[bundleTariff] ||= standardValue;
+      }
+    }
+  }
