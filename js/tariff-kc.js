@@ -74,8 +74,12 @@ function renderKc() {
       if (!p) return value;
       return fmt(p.num * qty) + " " + p.unit;
     };
-    const curVal = kcCurrentUnavailable ? "—" : getAdjustedValue(r.values[cur]);
-    const tgtVal = kcTargetUnavailable ? "—" : getAdjustedValue(r.values[tgt]);
+    const curVal = kcCurrentUnavailable
+      ? "—"
+      : getAdjustedValue(effectiveRowValue(r, cur, "current"));
+    const tgtVal = kcTargetUnavailable
+      ? "—"
+      : getAdjustedValue(effectiveRowValue(r, tgt, "target"));
     const curT = kcCurrentUnavailable
         ? "—"
         : discountText(curVal, discPct(key + "c")),

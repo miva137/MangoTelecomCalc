@@ -234,7 +234,11 @@ function render() {
           ? profilePriceCell("current", curT, cur)
           : isSipTrunkLines(r)
             ? sipTrunkLinesPriceCell("current", curT, cur !== "virtual_number")
-            : storagePriceCell(isStorage(r) ? cur : "", curT),
+            : isCallTrackingProvider(r)
+              ? callTrackingPriceCell("current", curT, "provider")
+              : isCallTrackingSession(r)
+                ? callTrackingPriceCell("current", curT, "session")
+                : storagePriceCell(isStorage(r) ? cur : "", curT),
     );
     tr.appendChild(includeCell(key + "c"));
     tr.appendChild(discountCell(key + "c", false));
@@ -245,7 +249,11 @@ function render() {
           ? profilePriceCell("target", tgtT, tgt)
           : isSipTrunkLines(r)
             ? sipTrunkLinesPriceCell("target", tgtT, tgt !== "virtual_number")
-            : storagePriceCell(isStorage(r) ? tgt : "", tgtT),
+            : isCallTrackingProvider(r)
+              ? callTrackingPriceCell("target", tgtT, "provider")
+              : isCallTrackingSession(r)
+                ? callTrackingPriceCell("target", tgtT, "session")
+                : storagePriceCell(isStorage(r) ? tgt : "", tgtT),
     );
     tr.appendChild(includeCell(key + "t"));
     tr.appendChild(discountCell(key + "t", false));
@@ -322,12 +330,12 @@ function render() {
       const currentNewQty = t ? newNumberQtys.current[key] : 0;
       const targetNewQty = t ? newNumberQtys.target[key] : 0;
       const baseCur = isProfile
-        ? qtys.profiles * profilePrice(cur)
+        ? qtys.profiles * profilePrice(cur, "current")
         : isDialog
           ? dialogCost()
           : t.monthly * currentQty;
       const baseTgt = isProfile
-        ? qtys.profiles * profilePrice(tgt)
+        ? qtys.profiles * profilePrice(tgt, "target")
         : isDialog
           ? dialogCost()
           : t.monthly * targetQty;

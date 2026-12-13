@@ -91,10 +91,9 @@ function standardTariffForBundle(tariff) {
 const PROFILE_PARAM = "Дополнительный профиль сотрудника";
 
 // Возвращает цену дополнительного профиля для тарифа в руб./мес.
-function profilePrice(tariff) {
+function profilePrice(tariff, column = "current") {
   const row = productData(product).rows.find((r) => r.parameter === PROFILE_PARAM);
-  const standardTariff = standardTariffForBundle(tariff);
-  const value = row?.values[tariff] ?? row?.values[standardTariff] ?? "";
+  const value = row ? effectiveRowValue(row, tariff, column) : "";
   const p = parseValue(value);
   return p && p.unit === "руб./мес." ? p.num : 0;
 }

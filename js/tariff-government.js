@@ -2,7 +2,6 @@
 
 const GOVERNMENT_TARIFF_MONTHLY = 4800;
 const GOVERNMENT_INCLUDED_USERS = 3;
-const GOVERNMENT_ADDITIONAL_USER_MONTHLY = 190;
 const DAYS_IN_MONTH = 30;
 let governmentSelected = [];
 const governmentExtraSelected = [];
@@ -12,6 +11,31 @@ let governmentKcSelected = [];
 const governmentKcQty = {};
 let governmentStorageGb = 0.05;
 let governmentSipTrunkLines = 5;
+
+function governmentBaseMonthlyPrice() {
+  const row = VATS_DATA.rows.find(
+    (item) => item.parameter === "Абонентская плата (фикс. часть лицензии)",
+  );
+  const useNewValue =
+    typeof row?.newValues?.maximum === "string" &&
+    row.newValues.maximum.trim();
+  const value = useNewValue
+    ? row.newValues.maximum
+    : (row?.values.maximum ?? `${GOVERNMENT_TARIFF_MONTHLY} руб./мес.`);
+  const parsed = parseValue(value);
+  return parsed?.unit === "руб./мес." ? parsed.num : GOVERNMENT_TARIFF_MONTHLY;
+}
+
+function governmentAdditionalUserPrice() {
+  const row = VATS_DATA.rows.find(
+    (item) => item.parameter === "Дополнительный профиль сотрудника",
+  );
+  const useNewValue =
+    typeof row?.newValues?.maximum === "string" &&
+    row.newValues.maximum.trim();
+  const value = useNewValue ? row.newValues.maximum : (row?.values.maximum ?? "190 руб./мес.");
+  return parseValue(value)?.unit === "руб./мес." ? parseValue(value).num : 190;
+}
 
 function resetGovernmentKcDefaults() {
   governmentKcSelected = [];
@@ -72,9 +96,14 @@ function governmentFeatureRows() {
 function governmentFeatureMonthly(index) {
   const row = GOVERNMENT_TARIFF_DATA.rows[index];
   if (isSipTrunkLines(row)) return governmentSipTrunkLines * 80;
+  const useNewValue =
+    typeof row.newValues?.[GOVERNMENT_TARIFF] === "string" &&
+    row.newValues[GOVERNMENT_TARIFF].trim();
   const value = isStorage(row)
-    ? fmt(storageExtraCost("maximum", governmentStorageGb)) + " руб./мес."
-    : row.values[GOVERNMENT_TARIFF];
+    ? fmt(storageExtraCost("maximum", governmentStorageGb, "government")) + " руб./мес."
+    : useNewValue
+      ? row.newValues[GOVERNMENT_TARIFF]
+      : row.values[GOVERNMENT_TARIFF];
   const parsed = parseValue(value);
   return parsed?.unit === "руб./мес." ? parsed.num : 0;
 }
@@ -120,7 +149,10 @@ function governmentKcFeatureRows() {
 function governmentKcValue(index) {
   const tariff = $("governmentKcTariff").value;
   const row = KC_DATA.rows[index];
-  const value = row.values[tariff] ?? "—";
+  const useNewValue =
+    typeof row.newValues?.[tariff] === "string" &&
+    row.newValues[tariff].trim();
+  const value = useNewValue ? row.newValues[tariff] : (row.values[tariff] ?? "—");
   const parsed = parseValue(value);
   if (!parsed || parsed.unit !== "руб./мес.") return { monthly: 0, once: 0, text: value };
   const multiplier = row.parameter === "Доп.лицензия"
@@ -136,7 +168,11 @@ function governmentKcValue(index) {
 function governmentKcOnceTotal() {
   const tariff = $("governmentKcTariff").value;
   return governmentKcSelected.reduce((sum, index) => {
-    const value = KC_DATA.rows[index].values[tariff] ?? "";
+    const row = KC_DATA.rows[index];
+    const useNewValue =
+      typeof row.newValues?.[tariff] === "string" &&
+      row.newValues[tariff].trim();
+    const value = useNewValue ? row.newValues[tariff] : (row.values[tariff] ?? "");
     const parsed = parseValue(value);
     return sum + (parsed?.unit === "руб./разово" ? parsed.num : 0);
   }, 0);
@@ -303,9 +339,11 @@ function renderGovernmentCalculation() {
   const mavAnnual = calls * 12 * 0.32;
   const labelMonthly = labelAnnual / 12;
   const mavMonthly = mavAnnual / 12;
+  const baseMonthlyPrice = governmentBaseMonthlyPrice();
+  const additionalUserPrice = governmentAdditionalUserPrice();
   const monthlySubscription =
-    GOVERNMENT_TARIFF_MONTHLY +
-    additionalUsers * GOVERNMENT_ADDITIONAL_USER_MONTHLY;
+    baseMonthlyPrice +
+    additionalUsers * additionalUserPrice;
   const servicesBody = $("governmentServicesBody");
   const renderServiceRows = (months = null) => {
     const monthlyValue = (monthly) => fmt(monthly) + " руб.";
@@ -447,7 +485,12 @@ function renderGovernmentCalculation() {
         quantity = input;
       }
       const tariff = $("governmentKcTariff").value;
-      const parsed = parseValue(row.values[tariff] ?? "");
+      const useNewValue =
+        typeof row.newValues?.[tariff] === "string" &&
+        row.newValues[tariff].trim();
+      const parsed = parseValue(
+        useNewValue ? row.newValues[tariff] : (row.values[tariff] ?? ""),
+      );
       const once = parsed?.unit === "руб./разово" ? parsed.num : 0;
       return [
         `КЦ: ${row.parameter}`,
@@ -457,8 +500,8 @@ function renderGovernmentCalculation() {
       ];
     });
     const rows = [
-      ["Максимальная для гос. компаний", "✓", monthlyValue(GOVERNMENT_TARIFF_MONTHLY), contractValue(GOVERNMENT_TARIFF_MONTHLY)],
-      ["Дополнительные пользователи", additionalUsers + " чел.", monthlyValue(additionalUsers * GOVERNMENT_ADDITIONAL_USER_MONTHLY), contractValue(additionalUsers * GOVERNMENT_ADDITIONAL_USER_MONTHLY)],
+      ["Максимальная для гос. компаний", "✓", monthlyValue(baseMonthlyPrice), contractValue(baseMonthlyPrice)],
+      ["Дополнительные пользователи", additionalUsers + " чел.", monthlyValue(additionalUsers * additionalUserPrice), contractValue(additionalUsers * additionalUserPrice)],
       ["Услуги исходящей связи", "✓", monthlyValue(calls), contractValue(calls)],
       ["Этикетка", "✓", monthlyValue(labelMonthly), contractValue(labelMonthly)],
       ["МАВ", "✓", monthlyValue(mavMonthly), contractValue(mavMonthly)],
