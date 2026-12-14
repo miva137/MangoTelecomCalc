@@ -352,6 +352,24 @@
       });
     })();
   </script>
+  <script>
+    (() => {
+      if (window.self === window.top) return;
+
+      const sendHeight = () => {
+        window.parent.postMessage({
+          type: "mango-calculator-height",
+          height: document.documentElement.scrollHeight
+        }, "*");
+      };
+
+      const observer = new ResizeObserver(sendHeight);
+      observer.observe(document.body);
+      window.addEventListener("load", sendHeight);
+      window.addEventListener("resize", sendHeight);
+      sendHeight();
+    })();
+  </script>
 </body>
 
 </html>
