@@ -12,6 +12,8 @@ function init() {
   });
   Object.keys(targetNumberQtys).forEach((k) => {
     targetNumberQtys[k] = 0;
+    newNumberQtys.current[k] = 0;
+    newNumberQtys.target[k] = 0;
   });
   Object.keys(storageState).forEach((k) => {
     delete storageState[k];
@@ -60,6 +62,7 @@ $("target").onchange = () => {
   update();
 };
 $("mode").onchange = update;
+$("applyPriceIncrease").onchange = update;
 initGovernmentCalculation();
 // Количество номеров и профилей задаётся в строках таблицы
 // Подсказки для поля поиска функций ВАТС
@@ -88,6 +91,8 @@ $("clearServices").onclick = () => {
   });
   Object.keys(targetNumberQtys).forEach((key) => {
     targetNumberQtys[key] = 0;
+    newNumberQtys.current[key] = 0;
+    newNumberQtys.target[key] = 0;
   });
   sipTrunkLineState.current = 5;
   sipTrunkLineState.target = 5;

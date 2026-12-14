@@ -22,10 +22,10 @@ let selected = [];
 const qtys = { n499: 0, n495: 0, nMobile: 0, profiles: 0, dialogs: 0 };
 // Количества номеров отдельно для нового тарифа
 const targetNumberQtys = { n499: 0, n495: 0, nMobile: 0 };
-// Флаги учёта разового платежа для каждого типа номера и колонки тарифа
-const numberOnceEnabled = {
-  current: { n499: true, n495: true, nMobile: true },
-  target: { n499: true, n495: true, nMobile: true },
+// Новые подключения внутри общего количества; только они имеют разовый платёж
+const newNumberQtys = {
+  current: { n499: 0, n495: 0, nMobile: 0 },
+  target: { n499: 0, n495: 0, nMobile: 0 },
 };
 // Добавленные пункты номеров, профилей и диалогов в порядке выбора
 let extras = [];

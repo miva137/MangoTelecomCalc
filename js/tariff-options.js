@@ -53,6 +53,30 @@ const STORAGE_PLANS = [
   { gb: 95, price: 9310 },
   { gb: 100, price: 9800 },
 ];
+const NEW_STORAGE_PLANS = [
+  { gb: 0.05, price: 0 },
+  { gb: 1, price: 200 },
+  { gb: 5, price: 500 },
+  { gb: 10, price: 1000 },
+  { gb: 15, price: 1500 },
+  { gb: 20, price: 2000 },
+  { gb: 25, price: 2500 },
+  { gb: 30, price: 3000 },
+  { gb: 35, price: 3500 },
+  { gb: 40, price: 4000 },
+  { gb: 45, price: 4500 },
+  { gb: 50, price: 5000 },
+  { gb: 55, price: 5500 },
+  { gb: 60, price: 6000 },
+  { gb: 65, price: 6500 },
+  { gb: 70, price: 7000 },
+  { gb: 75, price: 7500 },
+  { gb: 80, price: 8000 },
+  { gb: 85, price: 8500 },
+  { gb: 90, price: 9000 },
+  { gb: 95, price: 9500 },
+  { gb: 100, price: 10000 },
+];
 const VATS2_STORAGE_INCLUDED = {
   start: 1,
   growth: 10,
@@ -62,6 +86,26 @@ const VATS2_STORAGE_INCLUDED = {
 const storageState = {};
 // Строка облачного хранилища, цена которой зависит от объёма
 const isStorage = (r) => r.parameter.startsWith("Облачное хранилище");
+const CALL_TRACKING_PROVIDER_PARAM = "Коллтрекинг. Абонентская плата";
+const CALL_TRACKING_SESSION_PARAM = "Коллтрекинг: Количество показов для сессии";
+const CALL_TRACKING_PROVIDERS = ["ЛАЙМ", "МАНГО", "ПАПАЙЯ"];
+const CALL_TRACKING_SESSION_OPTIONS = [5, 15, 30, 60, 120];
+const CALL_TRACKING_PROVIDER_PRICES = {
+  ЛАЙМ: { old: 3535, new: 4235 },
+  МАНГО: { old: 3835, new: 4635 },
+  ПАПАЙЯ: { old: 7900, new: 9500 },
+};
+const CALL_TRACKING_SESSION_PRICES = {
+  5: { old: 0.17, new: 0.2 },
+  15: { old: 0.25, new: 0.3 },
+  30: { old: 0.39, new: 0.45 },
+  60: { old: 0.78, new: 0.9 },
+  120: { old: 1.35, new: 1.55 },
+};
+const callTrackingProviderState = { current: CALL_TRACKING_PROVIDERS[0], target: CALL_TRACKING_PROVIDERS[0] };
+const callTrackingSessionState = { current: 5, target: 5 };
+const isCallTrackingProvider = (r) => r.parameter === CALL_TRACKING_PROVIDER_PARAM;
+const isCallTrackingSession = (r) => r.parameter === CALL_TRACKING_SESSION_PARAM;
 function storageIncluded(tariff) {
   return VATS2_STORAGE_INCLUDED[tariff] ?? 0.05;
 }
@@ -73,24 +117,44 @@ function storageOptions(tariff) {
   }
   return STORAGE_PLANS.map((plan) => plan.gb);
 }
-function storageExtraCost(tariff, gb) {
+function storageExtraCost(tariff, gb, column = "target") {
   const included = VATS2_STORAGE_INCLUDED[tariff];
+  const useNewPrices =
+    column === "government" ||
+    ($("applyPriceIncrease")?.checked &&
+      (column === "target" || isSingle()));
+  const plans = useNewPrices ? NEW_STORAGE_PLANS : STORAGE_PLANS;
   if (!included) {
-    return STORAGE_PLANS.find((plan) => plan.gb === gb)?.price ?? 190;
+    return plans.find((plan) => plan.gb === gb)?.price ??
+      (useNewPrices ? 200 : 190);
   }
   const extraBlocks = gb / 5;
-  return extraBlocks * 490;
+  return extraBlocks * (useNewPrices ? 500 : 490);
 }
+// Возвращает новую цену при включённом тумблере или текущую цену, пока новая не заполнена.
+function effectiveRowValue(r, tariff, column = "current") {
+  const standardTariff = standardTariffForBundle(tariff);
+  const currentValue = r.values[tariff] ?? r.values[standardTariff];
+  const useNewValue =
+    $("applyPriceIncrease")?.checked &&
+    (column === "target" || isSingle());
+  if (useNewValue) {
+    const newValue = r.newValues?.[tariff] ?? r.newValues?.[standardTariff];
+    if (typeof newValue === "string" && newValue.trim()) return newValue;
+  }
+  return currentValue;
+}
+
 // Значение строки для тарифа; для хранилища с ценой (руб.) - цена выбранного объёма
 function rowValue(r, tariff, column = "current") {
   const standardTariff = standardTariffForBundle(tariff);
-  const value = r.values[tariff] ?? r.values[standardTariff];
+  const value = effectiveRowValue(r, tariff, column);
   if (value == null) return "—";
   if (r.parameter === PROFILE_PARAM) {
     if (tariff.startsWith("bundle_")) return "без ограничений";
     if (!isUnavailable(value))
       return (
-        fmt(round2(profilePrice(tariff) * profileQtys[column])) + " руб./мес."
+        fmt(round2(profilePrice(tariff, column) * profileQtys[column])) + " руб./мес."
       );
   }
   if (isVersionedIntegration(r.parameter)) {
@@ -100,14 +164,37 @@ function rowValue(r, tariff, column = "current") {
       ["extended", "maximum"].includes(tariff)
         ? "extended"
         : integrationVersions[versionKey] ?? "basic";
-    return selectedVersion === "extended"
-      ? r.extendedValues?.[tariff] ?? r.extendedValues?.[standardTariff] ?? value
-      : value;
+    if (selectedVersion === "extended") {
+      const useNewValue =
+        $("applyPriceIncrease")?.checked &&
+        (column === "target" || isSingle());
+      const newValue = r.newValues?.[tariff] ?? r.newValues?.[standardTariff];
+      if (useNewValue && typeof newValue === "string" && newValue.trim())
+        return newValue;
+      return r.extendedValues?.[tariff] ?? r.extendedValues?.[standardTariff] ?? value;
+    }
+    return value;
   }
   if (isSipTrunkLines(r)) {
     if (isUnavailable(value)) return value;
     const lines = sipTrunkLineState[column] ?? 5;
     return fmt(lines * 80) + " руб./мес.";
+  }
+  if (isCallTrackingProvider(r)) {
+    const provider = callTrackingProviderState[column];
+    const prices = CALL_TRACKING_PROVIDER_PRICES[provider];
+    const useNewValue =
+      $("applyPriceIncrease")?.checked &&
+      (column === "target" || isSingle());
+    return fmt(useNewValue ? prices.new : prices.old) + " руб./мес.";
+  }
+  if (isCallTrackingSession(r)) {
+    const minutes = callTrackingSessionState[column];
+    const prices = CALL_TRACKING_SESSION_PRICES[minutes];
+    const useNewValue =
+      $("applyPriceIncrease")?.checked &&
+      (column === "target" || isSingle());
+    return fmt(useNewValue ? prices.new : prices.old) + " руб./показ";
   }
   if (!isStorage(r)) return value;
   if (!VATS2_STORAGE_INCLUDED[standardTariff] && !/руб/.test(value))
@@ -115,7 +202,7 @@ function rowValue(r, tariff, column = "current") {
   const gb =
     storageState[tariff] ??
     (VATS2_STORAGE_INCLUDED[standardTariff] ? 0 : storageIncluded(standardTariff));
-  return fmt(storageExtraCost(standardTariff, gb)) + " руб./мес.";
+  return fmt(storageExtraCost(standardTariff, gb, column)) + " руб./мес.";
 }
 // Выпадающий выбор объёма облачного хранилища в названии функции
 function sipTrunkLinesSelect(column) {
@@ -216,10 +303,26 @@ const packageState = { current: 0, target: 0 };
 // Пакет на связь включён по умолчанию; удаляется кнопкой в строке таблицы
 let packageOn = true;
 const PACKAGE_LABEL = "Пакет на связь";
-function packageSelect(column) {
+const isBasicPackageTariff = (tariff) =>
+  standardTariffForBundle(tariff) === "basic";
+function normalizePackageState(column, tariff) {
+  if (
+    isBasicPackageTariff(tariff) &&
+    PACKAGE_PLANS[packageState[column]]?.price >= 10000
+  ) {
+    packageState[column] = 0;
+  }
+}
+function packageSelect(column, tariff) {
   const sel = document.createElement("select");
   sel.id = "package-" + column;
-  PACKAGE_PLANS.forEach((p, i) => sel.add(new Option(p.label, i)));
+  normalizePackageState(column, tariff);
+  const basicTariff = isBasicPackageTariff(tariff);
+  PACKAGE_PLANS.forEach((plan, index) => {
+    const option = new Option(plan.label, index);
+    option.disabled = basicTariff && plan.price >= 10000;
+    sel.add(option);
+  });
   sel.value = packageState[column];
   sel.onchange = () => {
     packageState[column] = Number(sel.value);
@@ -227,14 +330,14 @@ function packageSelect(column) {
   };
   return customSelect(sel);
 }
-function packagePriceCell(column, text, available) {
+function packagePriceCell(column, text, available, tariff) {
   const td = document.createElement("td");
   td.classList.add("storage-price-cell", "wide-select-cell");
   const price = document.createElement("div");
   price.className = "storage-price";
   price.textContent = text;
   td.appendChild(price);
-  if (available) td.appendChild(packageSelect(column));
+  if (available) td.appendChild(packageSelect(column, tariff));
   return td;
 }
 // Поле количества доп. профилей в строке стоимости профиля; делит значение с блоком доп. профилей
@@ -268,6 +371,40 @@ function profilePriceCell(column, text, tariff) {
 }
 
 // Ячейка цены хранилища с выбором объёма
+function callTrackingSelect(column, kind) {
+  const sel = document.createElement("select");
+  if (kind === "provider") {
+    sel.id = `call-tracking-provider-${column}`;
+    CALL_TRACKING_PROVIDERS.forEach((provider) => sel.add(new Option(provider, provider)));
+    sel.value = callTrackingProviderState[column];
+    sel.onchange = () => {
+      callTrackingProviderState[column] = sel.value;
+      update();
+    };
+  } else {
+    sel.id = `call-tracking-session-${column}`;
+    CALL_TRACKING_SESSION_OPTIONS.forEach((minutes) =>
+      sel.add(new Option(`${minutes} мин`, minutes)),
+    );
+    sel.value = callTrackingSessionState[column];
+    sel.onchange = () => {
+      callTrackingSessionState[column] = Number(sel.value);
+      update();
+    };
+  }
+  return customSelect(sel);
+}
+
+function callTrackingPriceCell(column, text, kind) {
+  const td = document.createElement("td");
+  td.classList.add("storage-price-cell");
+  const price = document.createElement("div");
+  price.className = "storage-price";
+  price.textContent = text;
+  td.append(price, callTrackingSelect(column, kind));
+  return td;
+}
+
 function storagePriceCell(tariff, text) {
   const td = document.createElement("td");
   td.classList.add("storage-price-cell");

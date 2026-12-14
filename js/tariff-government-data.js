@@ -8,6 +8,9 @@ const GOVERNMENT_TARIFF_DATA = {
     values: {
       [GOVERNMENT_TARIFF]: row.values.maximum ?? "—",
     },
+    newValues: {
+      [GOVERNMENT_TARIFF]: row.newValues?.maximum ?? "",
+    },
     extendedValues: row.extendedValues
       ? { [GOVERNMENT_TARIFF]: row.extendedValues.maximum ?? row.extendedValues.extended }
       : undefined,

@@ -31,7 +31,7 @@
       </button>
       <div class="notification-panel" id="notificationPanel" hidden>
         <div class="notification-panel-title" id="notificationTitle">Последнее обновление</div>
-        <p id="notificationDescription"><strong>27.11.2026 (1.6)</strong> — Добавлена очистка услуг до настроек по умолчанию, исключены повторно добавляемые услуги из списков и реализован автоматический сброс скидок при переключении их отображения.</p>
+        <p id="notificationDescription"><strong>15.12.2026 (1.8)</strong> — В расчете и сравнении номеров добавлен тумблер для сравнения текущих и новых цен. Добавлены новые позиции для расчета контракта. В тарифах новые номера подключаются отдельной строкой и учитываются в общей ежемесячной стоимости.</p>
         <a class="notification-more" href="updates.html">Показать больше</a>
       </div>
     </div>
@@ -65,16 +65,31 @@
         <select id="target"></select>
       </div>
     </div>
-    <!-- Чекбоксы выровнены по левому краю -->
-    <div class="row">
-      <div class="field" id="kcToggle" style="flex: 0 0 auto;">
+    <!-- Переключатели общих настроек расчёта -->
+    <div class="toggle-row">
+      <div class="toggle-item" id="kcToggle">
         <div class="field-label-row">
-          <label class="checkbox-chip"><input type="checkbox" id="addKc"> Добавить КЦ</label>
+          <label class="checkbox-chip">
+            <input type="checkbox" id="addKc">
+            <span class="toggle-track" aria-hidden="true"></span>
+            <span>Добавить КЦ</span>
+          </label>
           <button class="restriction-tip" id="kcRestriction" type="button" aria-label="Ограничение подключения КЦ" hidden></button>
         </div>
       </div>
-      <div class="field" style="flex: 0 0 auto;">
-        <label class="checkbox-chip"><input type="checkbox" id="showDiscounts" checked> Показать скидки</label>
+      <div class="toggle-item" id="discountToggle">
+        <label class="checkbox-chip">
+          <input type="checkbox" id="showDiscounts" checked>
+          <span class="toggle-track" aria-hidden="true"></span>
+          <span>Показать скидки</span>
+        </label>
+      </div>
+      <div class="toggle-item" id="priceIncreaseToggle">
+        <label class="checkbox-chip">
+          <input type="checkbox" id="applyPriceIncrease">
+          <span class="toggle-track" aria-hidden="true"></span>
+          <span>Учитывать повышение</span>
+        </label>
       </div>
     </div>
   </div>
@@ -92,18 +107,15 @@
       </div>
       <div class="field">
         <label for="governmentTariff">Тариф</label>
-        <select id="governmentTariff">
-          <option value="maximum-government">Максимальная для гос. компаний — 4 800 руб./мес.</option>
-        </select>
+        <input class="qty" type="text" id="governmentTariff" value="Максимальная для гос. компаний" readonly>
       </div>
       <div class="field">
         <label for="governmentUsers">Количество пользователей</label>
-        <input class="qty number-no-spinner" type="number" id="governmentUsers" min="3" step="1" value="3" inputmode="numeric">
-        <div class="field-help">3 пользователя включено, далее 190 руб./мес. за пользователя</div>
+        <input class="qty number-no-spinner" type="number" id="governmentUsers" min="3" step="1" inputmode="numeric">
       </div>
       <div class="field">
         <label for="governmentCalls">Услуги исходящей связи в мес., руб.</label>
-        <input class="qty number-no-spinner" type="number" id="governmentCalls" min="0" step="0.01" value="0" inputmode="decimal">
+        <input class="qty number-no-spinner" type="number" id="governmentCalls" min="0" step="0.01" inputmode="decimal">
       </div>
     </div>
     <div class="row government-feature-picker">
@@ -120,6 +132,27 @@
       </div>
     </div>
     <ul id="governmentChips"></ul>
+    <section id="governmentKcSection" hidden>
+    <div class="row government-kc-picker">
+      <div class="field">
+        <label for="governmentKcTariff">Тариф КЦ</label>
+        <select id="governmentKcTariff">
+          <option value="start">Старт</option>
+          <option value="optimum">Оптимум</option>
+          <option value="profi">Профи</option>
+          <option value="corporation">Корпорация</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="governmentKcFeature">Услуга КЦ из стандартного списка</label>
+        <div class="suggest">
+          <input class="qty" type="text" id="governmentKcFeature" autocomplete="off" placeholder="Начните вводить название">
+          <ul id="governmentKcSuggestList" class="suggest-list"></ul>
+        </div>
+      </div>
+    </div>
+    <ul id="governmentKcChips"></ul>
+    </section>
     <table class="government-services-table">
       <thead>
         <tr>
@@ -133,9 +166,13 @@
     </table>
     <div class="government-summary">
       <div><span>Период</span><strong id="governmentPeriod">Выберите даты</strong></div>
-      <div><span>Тариф и пользователи за контракт</span><strong id="governmentSubscription">—</strong></div>
+      <div><span>Услуги по предоставлению доступа к IP-телефонии</span><strong id="governmentSubscription">—</strong></div>
+      <div><span>Услуги связи согласно детализации</span><strong id="governmentCallsTotal">—</strong></div>
+      <div><span>Этикетка</span><strong id="governmentLabelTotal">—</strong></div>
+      <div><span>МАВ</span><strong id="governmentMavTotal">—</strong></div>
       <div class="government-total"><span>Итого за контракт</span><strong id="governmentTotal">—</strong></div>
     </div>
+    <div id="governmentExportHost"></div>
   </div>
 
   <!-- Поиск функции ВАТС с подсказками и список добавленных функций -->
@@ -183,6 +220,7 @@
         <select id="exportFormat">
           <option value="csv">CSV</option>
           <option value="xlsx">Excel (.xlsx)</option>
+          <option value="docx" id="governmentDocxFormat" hidden>Word (по образцу КП)</option>
         </select>
         <button id="exportResults" type="button">Скачать файл</button>
       </div>
@@ -239,7 +277,7 @@
   </div>
 
   <footer class="page-footer">
-    <div>ver. 1.7 by 5.12.26 · Owner: miva137 (Maksim Ivanov)</div>
+    <div>ver. 1.8 by 15.12.26 · Owner: miva137 (Maksim Ivanov)</div>
     <div>Калькулятор предназначен только для внутреннего пользования</div>
     <div>
       <a target="_blank" href="documentation.html?doc=usage">Инструкция по использованию</a> ·
@@ -257,10 +295,10 @@
   <script src="js/tariff-calculations.js?v=20261201"></script>
   <script src="js/tariff-state.js?v=20261203d"></script>
   <script src="js/tariff-options.js?v=20261203f"></script>
-  <script src="js/tariff-ui.js?v=20261203f"></script>
+  <script src="js/tariff-ui.js?v=20261211a"></script>
   <script src="js/tariff-kc.js?v=20261203d"></script>
-  <script src="js/tariff-export.js?v=20261201"></script>
-  <script src="js/tariff-government.js?v=20261204c"></script>
+  <script src="js/tariff-export.js?v=20261211a"></script>
+  <script src="js/tariff-government.js?v=20261209a"></script>
   <script src="js/tariff-init.js?v=20261203h"></script>
   <script>
     (() => {
@@ -312,6 +350,24 @@
           bell.setAttribute("aria-expanded", "false");
         }
       });
+    })();
+  </script>
+  <script>
+    (() => {
+      if (window.self === window.top) return;
+
+      const sendHeight = () => {
+        window.parent.postMessage({
+          type: "mango-calculator-height",
+          height: document.documentElement.scrollHeight
+        }, "*");
+      };
+
+      const observer = new ResizeObserver(sendHeight);
+      observer.observe(document.body);
+      window.addEventListener("load", sendHeight);
+      window.addEventListener("resize", sendHeight);
+      sendHeight();
     })();
   </script>
 </body>

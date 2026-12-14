@@ -35,10 +35,10 @@ function compare(a, b) {
   return { text: show(b) + " (не сравнимо)", cls: "" };
 }
 
-// Возвращает целое неотрицательное количество номеров для колонки сравнения
+// Возвращает общее количество введённых номеров: текущих и новых подключений
 function numberQty(t, column = "current") {
   const source = column === "target" ? targetNumberQtys : qtys;
-  return source[t.id] || 0;
+  return (source[t.id] || 0) + (newNumberQtys[column][t.id] || 0);
 }
 
 // Считает превышение лимита номеров тарифа и плату за номера сверх лимита
@@ -91,10 +91,9 @@ function standardTariffForBundle(tariff) {
 const PROFILE_PARAM = "Дополнительный профиль сотрудника";
 
 // Возвращает цену дополнительного профиля для тарифа в руб./мес.
-function profilePrice(tariff) {
+function profilePrice(tariff, column = "current") {
   const row = productData(product).rows.find((r) => r.parameter === PROFILE_PARAM);
-  const standardTariff = standardTariffForBundle(tariff);
-  const value = row?.values[tariff] ?? row?.values[standardTariff] ?? "";
+  const value = row ? effectiveRowValue(row, tariff, column) : "";
   const p = parseValue(value);
   return p && p.unit === "руб./мес." ? p.num : 0;
 }

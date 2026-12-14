@@ -15,7 +15,7 @@ body {
     "Helvetica Neue",
     sans-serif;
   margin: 12px auto;
-  width: 1250px;
+  width: min(1250px, 100%);
   padding: 0 24px;
   box-sizing: border-box;
   background: var(--bg);
@@ -314,6 +314,16 @@ body.government-mode .mode-card > .row:not(:first-child),
 body.government-mode .mode-dependent {
   display: none !important;
 }
+body.government-mode .mode-card > .row:not(:first-child) {
+  display: flex !important;
+}
+body.government-mode .mode-card > .row:not(:first-child) > .field:not(:first-child) {
+  display: none !important;
+}
+body.government-mode #discountToggle,
+body.government-mode #priceIncreaseToggle {
+  display: none;
+}
 .government-card h2 {
   margin: 0 0 12px;
   color: var(--text-dark);
@@ -321,7 +331,7 @@ body.government-mode .mode-dependent {
 }
 .government-fields {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: 1fr 1fr minmax(230px, 1.8fr) 0.75fr 1fr;
   align-items: start;
   gap: 12px;
 }
@@ -374,6 +384,23 @@ body.government-mode .mode-dependent {
 .government-services-table th:nth-last-child(-n + 2),
 .government-services-table td:nth-last-child(-n + 2) {
   text-align: right;
+}
+.government-services-table td:nth-child(2) .csel {
+  width: min(110px, 100%);
+}
+.government-services-table td:nth-child(2) .csel-btn {
+  text-align: center;
+}
+.government-services-table td:nth-child(2) input.qty {
+  width: min(80px, 100%);
+  margin: 0 auto;
+  text-align: center;
+}
+.government-services-table td:nth-child(2) .once-toggle {
+  display: block;
+  margin-top: 5px;
+  font-size: 12px;
+  white-space: nowrap;
 }
 .government-category-heading {
   text-align: left !important;
@@ -473,6 +500,41 @@ button {
 button:hover {
   background: #e8662a;
   border-color: #000;
+}
+.new-number-row td {
+  padding-top: 5px;
+  padding-bottom: 5px;
+  color: #606060;
+  background: #fbfbfb;
+  font-size: 11px;
+}
+.new-number-row td:first-child {
+  padding-left: 22px;
+  font-style: italic;
+}
+.number-once-control {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  color: #606060;
+  font-size: 11px;
+  line-height: 1.35;
+}
+.number-once-control label {
+  margin: 0;
+  white-space: nowrap;
+}
+.number-once-control .number-new-qty {
+  width: 38px;
+  min-height: 24px;
+  margin-left: 3px;
+  padding: 2px 4px;
+  text-align: center;
+}
+.number-once-control span {
+  white-space: nowrap;
 }
 .service-actions {
   display: flex;
@@ -619,6 +681,28 @@ tfoot td:nth-child(5),
 tfoot td:nth-child(8) {
   text-align: center;
 }
+tfoot .once-total-row td {
+  color: var(--text-dark);
+  background: #f7f7f7;
+  border-top: 2px solid #d8d8d8;
+  font-weight: 600;
+}
+tfoot .once-total-row td:first-child::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 7px;
+  background: var(--orange);
+  border-radius: 50%;
+  vertical-align: 1px;
+}
+tfoot .once-total-row td.pos {
+  color: #c0392b;
+}
+tfoot .once-total-row td.neg {
+  color: var(--green);
+}
 /* Рост суммы - красный, снижение - зелёный; td, чтобы перебить tfoot td */
 td.pos {
   color: #c0392b;
@@ -631,61 +715,129 @@ td.neg {
 /* Список выбранных функций в виде плашек */
 ul#chips,
 ul#kcChips,
-ul#governmentChips {
+ul#governmentChips,
+ul#governmentKcChips {
   list-style: none;
   padding: 0;
   margin: 12px 0 0;
 }
 ul#chips li,
 ul#kcChips li,
-ul#governmentChips li {
-  display: inline-block;
-  background: var(--orange-soft);
-  color: var(--text-dark);
-  border: 1px solid var(--orange);
-  border-radius: 14px;
-  padding: 4px 10px;
-  margin: 4px 6px 4px 0;
+ul#governmentChips li,
+ul#governmentKcChips li {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  box-sizing: border-box;
+  background: #fff8f4;
+  color: #666;
+  border: 1px solid #e9c9b9;
+  border-radius: 6px;
+  padding: 7px 12px;
+  margin: 4px 8px 4px 0;
+  font-weight: 400;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+ul#chips li:hover,
+ul#kcChips li:hover,
+ul#governmentChips li:hover,
+ul#governmentKcChips li:hover {
+  background: #fff1e9;
+  border-color: #dca88d;
 }
 ul#chips button,
 ul#kcChips button,
-ul#governmentChips button {
+ul#governmentChips button,
+ul#governmentKcChips button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
   background: none;
   border: none;
   color: var(--orange);
-  font-size: 16px;
+  font-size: 19px;
+  line-height: 1;
   margin-left: 4px;
-  padding: 0 4px;
+  padding: 0 0 2px;
+  cursor: pointer;
 }
-/* Чекбоксы в стиле плашек (Добавить КЦ, Показать скидки) */
-label.checkbox-chip {
-  display: inline-flex;
+.toggle-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
   align-items: center;
-  gap: 6px;
-  background: var(--orange-soft);
-  color: var(--text-dark);
-  border: 1px solid var(--orange);
-  border-radius: 14px;
-  padding: 6px 12px;
-  margin: 4px 6px 4px 0;
+}
+.toggle-item,
+.toggle-item .field-label-row {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+.toggle-item[hidden] {
+  display: none;
+}
+/* Переключатели общих настроек расчёта */
+label.checkbox-chip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: max-content;
+  min-height: 40px;
+  box-sizing: border-box;
+  background: #fff8f4;
+  color: #666;
+  border: 1px solid #e9c9b9;
+  border-radius: 6px;
+  padding: 7px 12px;
+  margin: 0;
   cursor: pointer;
   font-weight: 400;
-  transition: all 0.2s ease;
+  transition: border-color 0.2s ease, background 0.2s ease;
 }
 label.checkbox-chip:hover {
-  background: #fcd5c3;
-  border-color: #ef6e3a;
+  background: #fff1e9;
+  border-color: #dca88d;
 }
 label.checkbox-chip input[type="checkbox"] {
-  width: 16px;
-  height: 16px;
-  cursor: pointer;
-  accent-color: var(--orange);
-  margin: 0;
-  flex-shrink: 0;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
 }
-label.checkbox-chip input[type="checkbox"]:checked {
-  accent-color: var(--orange);
+.toggle-track {
+  position: relative;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 20px;
+  border-radius: 10px;
+  background: #c5c1bf;
+  transition: background 0.2s ease;
+}
+.toggle-track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s ease;
+}
+label.checkbox-chip input:checked + .toggle-track {
+  background: #d98661;
+}
+label.checkbox-chip input:checked + .toggle-track::after {
+  transform: translateX(14px);
+}
+label.checkbox-chip input:focus-visible + .toggle-track {
+  outline: 2px solid #d98661;
+  outline-offset: 3px;
 }
 /* Скрытие столбцов скидок когда чекбокс "Показать скидки" не отмечен */
 body.hide-discounts th:nth-child(4),
