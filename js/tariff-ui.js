@@ -330,12 +330,12 @@ function render() {
       const currentNewQty = t ? newNumberQtys.current[key] : 0;
       const targetNewQty = t ? newNumberQtys.target[key] : 0;
       const baseCur = isProfile
-        ? qtys.profiles * profilePrice(cur, "current")
+        ? profilesFor(cur, "current").overQty * profilePrice(cur, "current")
         : isDialog
           ? dialogCost()
           : t.monthly * currentQty;
       const baseTgt = isProfile
-        ? qtys.profiles * profilePrice(tgt, "target")
+        ? profilesFor(tgt, "target").overQty * profilePrice(tgt, "target")
         : isDialog
           ? dialogCost()
           : t.monthly * targetQty;
@@ -352,8 +352,18 @@ function render() {
       const dTgt = round2(baseTgt * kT) + surTgt;
       if (includePct("x" + key + "c")) extraCur += dCur;
       if (includePct("x" + key + "t")) extraTgt += dTgt;
-      const onceCur = isProfile || isDialog ? 0 : t.once * currentNewQty;
-      const onceTgt = isProfile || isDialog ? 0 : t.once * targetNewQty;
+      const onceKc = isProfile || isDialog
+        ? 1
+        : 1 - discPct("x" + key + "-once-c") / 100;
+      const onceKt = isProfile || isDialog
+        ? 1
+        : 1 - discPct("x" + key + "-once-t") / 100;
+      const onceCur = isProfile || isDialog
+        ? 0
+        : round2(t.once * currentNewQty * onceKc);
+      const onceTgt = isProfile || isDialog
+        ? 0
+        : round2(t.once * targetNewQty * onceKt);
       const newMonthlyCur =
         isProfile || isDialog ? 0 : round2(t.monthly * currentNewQty * kC);
       const newMonthlyTgt =
@@ -461,7 +471,9 @@ function render() {
           again.setSelectionRange(again.value.length, again.value.length);
         };
         const newQty = newNumberQtys[column][key];
-        const onceAmount = t.once * newQty;
+        const onceKey = "x" + key + "-once-" + (column === "target" ? "t" : "c");
+        const oncePct = discPct(onceKey);
+        const onceAmount = round2(t.once * newQty * (1 - oncePct / 100));
         const summary = document.createElement("span");
         summary.textContent = `${fmt(onceAmount)} руб. разово`;
         label.append(" ", input);
@@ -472,21 +484,53 @@ function render() {
       if (!isProfile && !isDialog) {
         const currentCell = textCell(curText);
         currentCell.append(document.createElement("br"), quantityInput("current"));
+        currentCell.append(document.createElement("br"), oncePaymentInput("current"));
         tr.appendChild(currentCell);
       } else {
         tr.appendChild(textCell(curText));
       }
       tr.appendChild(includeCell("x" + key + "c"));
-      tr.appendChild(discountCell("x" + key + "c", false));
+      tr.appendChild(
+        isProfile || isDialog
+          ? discountCell("x" + key + "c", false)
+          : (() => {
+              const td = document.createElement("td");
+              const monthly = document.createElement("span");
+              monthly.textContent = "Ежемес. ";
+              const monthlyInput = discountCell("x" + key + "c", false).firstChild;
+              td.append(monthly, monthlyInput, document.createElement("br"));
+              const once = document.createElement("span");
+              once.textContent = "Разово ";
+              const onceInput = discountCell("x" + key + "-once-c", false).firstChild;
+              td.append(once, onceInput);
+              return td;
+            })(),
+      );
       if (!isProfile && !isDialog) {
         const targetCell = textCell(tgtText);
         targetCell.append(document.createElement("br"), quantityInput("target"));
+        targetCell.append(document.createElement("br"), oncePaymentInput("target"));
         tr.appendChild(targetCell);
       } else {
         tr.appendChild(textCell(tgtText));
       }
       tr.appendChild(includeCell("x" + key + "t"));
-      tr.appendChild(discountCell("x" + key + "t", false));
+      tr.appendChild(
+        isProfile || isDialog
+          ? discountCell("x" + key + "t", false)
+          : (() => {
+              const td = document.createElement("td");
+              const monthly = document.createElement("span");
+              monthly.textContent = "Ежемес. ";
+              const monthlyInput = discountCell("x" + key + "t", false).firstChild;
+              td.append(monthly, monthlyInput, document.createElement("br"));
+              const once = document.createElement("span");
+              once.textContent = "Разово ";
+              const onceInput = discountCell("x" + key + "-once-t", false).firstChild;
+              td.append(once, onceInput);
+              return td;
+            })(),
+      );
       const onceDiff = onceTgt - onceCur;
       const monthlyDiff = compare(curText, tgtText);
       const c =
@@ -506,39 +550,6 @@ function render() {
           : `${fmt(onceCur)} → ${fmt(onceTgt)} (${onceDiff > 0 ? "+" : ""}${fmt(onceDiff)}) руб.`;
       tr.appendChild(onceTd(onceText));
       body.appendChild(tr);
-
-      if (!isProfile && !isDialog) {
-        const onceRow = document.createElement("tr");
-        onceRow.className = "new-number-row";
-        onceRow.dataset.parentService = key;
-        const labelCell = document.createElement("td");
-        labelCell.textContent = `Новые номера (${fmt(t.once)} руб. за подключение)`;
-        const blankCells = (count) =>
-          Array.from({ length: count }, () => document.createElement("td"));
-        onceRow.append(
-          labelCell,
-          (() => {
-            const cell = document.createElement("td");
-            cell.append(oncePaymentInput("current"));
-            return cell;
-          })(),
-          ...blankCells(2),
-          (() => {
-            const cell = document.createElement("td");
-            cell.append(oncePaymentInput("target"));
-            return cell;
-          })(),
-          ...blankCells(2),
-          (() => {
-            const cell = document.createElement("td");
-            cell.textContent = `${onceDiff > 0 ? "+" : ""}${fmt(onceDiff)} руб.`;
-            cell.className = onceDiff > 0 ? "pos" : onceDiff < 0 ? "neg" : "";
-            return cell;
-          })(),
-          onceTd(),
-        );
-        body.appendChild(onceRow);
-      }
     });
 
   curSum += extraCur;
@@ -574,6 +585,14 @@ function render() {
       warnings.push(
         `На тарифе «${TARIFF_LABELS[tariff]}» включено ${rule.included} номеров; сверх них каждый номер стоит +${rule.fee} руб./мес. (сейчас ${n.total}, доплата ${fmt(n.overFee)} руб./мес.).`,
       );
+    }
+    if (PROFILE_INCLUDED[tariff]) {
+      const profiles = profilesFor(tariff, column);
+      if (profiles.overQty > 0) {
+        warnings.push(
+          `На тарифе «${TARIFF_LABELS[tariff]}» включено ${profiles.included} профилей сотрудников; сверх лимита доплата за дополнительные профили составит ${fmt(profiles.overQty * profilePrice(tariff, column))} руб./мес. (сейчас ${profiles.total}).`,
+        );
+      }
     }
     if (tariff.startsWith("bundle_")) {
       t2Warnings.push(

@@ -152,10 +152,12 @@ function rowValue(r, tariff, column = "current") {
   if (value == null) return "—";
   if (r.parameter === PROFILE_PARAM) {
     if (tariff.startsWith("bundle_")) return "без ограничений";
-    if (!isUnavailable(value))
+    if (!isUnavailable(value)) {
+      const profiles = profilesFor(tariff, column);
       return (
-        fmt(round2(profilePrice(tariff, column) * profileQtys[column])) + " руб./мес."
+        fmt(round2(profilePrice(tariff, column) * profiles.overQty)) + " руб./мес."
       );
+    }
   }
   if (isVersionedIntegration(r.parameter)) {
     const versionKey = integrationVersionKey(r.parameter, column);
@@ -352,6 +354,7 @@ function profileQtyInput(column) {
   input.oninput = (e) => {
     e.target.value = e.target.value.replace(/\D/g, "");
     profileQtys[column] = Math.floor(Number(e.target.value) || 0);
+    qtys.profiles = profileQtys[column];
     update();
     const again = $("qty-profile-row-" + column);
     again.focus();

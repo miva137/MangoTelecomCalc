@@ -57,6 +57,9 @@ const NUMBER_RULES = {
   basic: { limit: 3, included: 3, fee: 0 },
   extended: { limit: 15, included: 15, fee: 0 },
   maximum: { limit: Infinity, included: 15, fee: 150 },
+  initial: { limit: 2, included: 2, fee: 150 },
+  classic: { limit: 5, included: 5, fee: 150 },
+  free: { limit: 20, included: 20, fee: 150 },
   start: { limit: 5, included: 5, fee: 0 },
   growth: { limit: 30, included: 10, fee: 150 },
   perspective: { limit: Infinity, included: Infinity, fee: 0 },
@@ -89,6 +92,13 @@ const EXTRA_ITEMS = [
     text: "Манго Диалоги (1 000 руб./мес., доп. канал 1 000 руб./мес.)",
   },
 ];
+
+// Количество профилей сотрудников, включённых без доплаты
+const PROFILE_INCLUDED = {
+  initial: 10,
+  classic: 40,
+  free: 150,
+};
 
 // Базовая цена Манго Диалоги и цена каждого дополнительного канала в руб./мес.
 const DIALOG_BASE = 1000,
