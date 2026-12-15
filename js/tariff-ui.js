@@ -925,6 +925,7 @@ function tariffOptions(tariffs) {
     { label: "Публичные", tariffs: ["basic", "extended", "maximum", "virtual_number"] },
     { label: "Непубличные", tariffs: ["start", "growth", "perspective"] },
     { label: "Бандл с Т2", tariffs: ["bundle_basic", "bundle_extended", "bundle_maximum"] },
+    { label: "Архивные", tariffs: ["initial", "classic", "free"] },
   ];
 
   return groups.flatMap(({ label, tariffs: groupTariffs }) => {
