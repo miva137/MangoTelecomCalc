@@ -33,6 +33,7 @@ function renderedVatsRows(cur, tgt) {
 
 // Отрисовка таблиц и интерфейса ВАТС/КЦ, подсказки поиска и переключение режимов расчёта.
 // Подключает дополнительный профиль сотрудника по умолчанию для тарифов Старт, Рост и Перспектива.
+// Архивные тарифы используют собственные квоты профилей и номеров.
 function applyDefaultProfile(cur, tgt) {
   if (
     product !== "vats" ||
@@ -188,10 +189,7 @@ function render() {
       tgtT = discountText(licenseValue(rowValue(r, tgt, "target")), pctT);
     const includeC = includePct(key + "c"),
       includeT = includePct(key + "t");
-    const c =
-      includeC && includeT
-        ? compare(curT, tgtT)
-        : { text: "не учитывается", cls: "" };
+    const c = compareIncluded(curT, tgtT, includeC, includeT);
     const pc = parseValue(curT),
       pt = parseValue(tgtT);
     if (includeC && pc) {
@@ -235,7 +233,7 @@ function render() {
           : isSipTrunkLines(r)
             ? sipTrunkLinesPriceCell("current", curT, cur !== "virtual_number")
             : isCallTrackingProvider(r)
-              ? callTrackingPriceCell("current", curT, "provider")
+              ? callTrackingPriceCell("current", curT, "provider", r)
               : isCallTrackingSession(r)
                 ? callTrackingPriceCell("current", curT, "session")
                 : storagePriceCell(isStorage(r) ? cur : "", curT),
@@ -250,7 +248,7 @@ function render() {
           : isSipTrunkLines(r)
             ? sipTrunkLinesPriceCell("target", tgtT, tgt !== "virtual_number")
             : isCallTrackingProvider(r)
-              ? callTrackingPriceCell("target", tgtT, "provider")
+              ? callTrackingPriceCell("target", tgtT, "provider", r)
               : isCallTrackingSession(r)
                 ? callTrackingPriceCell("target", tgtT, "session")
                 : storagePriceCell(isStorage(r) ? tgt : "", tgtT),
@@ -297,10 +295,12 @@ function render() {
     tr.appendChild(includeCell("pkgt"));
     tr.appendChild(discountCell("pkgt", false));
     const diff = document.createElement("td");
-    const c =
-      includePct("pkgc") && includePct("pkgt")
-        ? compare(curText, tgtText)
-        : { text: "не учитывается", cls: "" };
+    const c = compareIncluded(
+      curText,
+      tgtText,
+      includePct("pkgc"),
+      includePct("pkgt"),
+    );
     diff.textContent = c.text;
     diff.className = c.cls;
     tr.appendChild(diff);
@@ -311,6 +311,14 @@ function render() {
   }
 
   // Строки добавленных номеров и доп. профилей: количество задаётся прямо в строке
+  const numberDiscountControl = (labelText, input) => {
+    const wrapper = document.createElement("div");
+    wrapper.className = "number-discount-control";
+    const label = document.createElement("span");
+    label.textContent = labelText;
+    wrapper.append(label, input);
+    return wrapper;
+  };
   let extraCur = 0,
     extraTgt = 0,
     extraOnceCur = 0,
@@ -330,12 +338,12 @@ function render() {
       const currentNewQty = t ? newNumberQtys.current[key] : 0;
       const targetNewQty = t ? newNumberQtys.target[key] : 0;
       const baseCur = isProfile
-        ? qtys.profiles * profilePrice(cur, "current")
+        ? profilesFor(cur, "current").overQty * profilePrice(cur, "current")
         : isDialog
           ? dialogCost()
           : t.monthly * currentQty;
       const baseTgt = isProfile
-        ? qtys.profiles * profilePrice(tgt, "target")
+        ? profilesFor(tgt, "target").overQty * profilePrice(tgt, "target")
         : isDialog
           ? dialogCost()
           : t.monthly * targetQty;
@@ -352,8 +360,18 @@ function render() {
       const dTgt = round2(baseTgt * kT) + surTgt;
       if (includePct("x" + key + "c")) extraCur += dCur;
       if (includePct("x" + key + "t")) extraTgt += dTgt;
-      const onceCur = isProfile || isDialog ? 0 : t.once * currentNewQty;
-      const onceTgt = isProfile || isDialog ? 0 : t.once * targetNewQty;
+      const onceKc = isProfile || isDialog
+        ? 1
+        : 1 - discPct("x" + key + "-once-c") / 100;
+      const onceKt = isProfile || isDialog
+        ? 1
+        : 1 - discPct("x" + key + "-once-t") / 100;
+      const onceCur = isProfile || isDialog
+        ? 0
+        : round2(t.once * currentNewQty * onceKc);
+      const onceTgt = isProfile || isDialog
+        ? 0
+        : round2(t.once * targetNewQty * onceKt);
       const newMonthlyCur =
         isProfile || isDialog ? 0 : round2(t.monthly * currentNewQty * kC);
       const newMonthlyTgt =
@@ -381,7 +399,7 @@ function render() {
           ? dialogText(dTgt)
           : fmt(dTgt) + " руб./мес.";
       const tr = document.createElement("tr");
-          tr.dataset.extraService = key;
+      tr.dataset.extraService = key;
       const first = document.createElement("td");
       const quantityInput = (column) => {
         const input = document.createElement("input");
@@ -440,8 +458,6 @@ function render() {
       const oncePaymentInput = (column) => {
         const wrapper = document.createElement("div");
         wrapper.className = "number-once-control";
-        const label = document.createElement("label");
-        label.textContent = "Количество:";
         const input = document.createElement("input");
         input.className = "qty number-new-qty";
         input.type = "text";
@@ -461,38 +477,71 @@ function render() {
           again.setSelectionRange(again.value.length, again.value.length);
         };
         const newQty = newNumberQtys[column][key];
-        const onceAmount = t.once * newQty;
+        const onceKey = "x" + key + "-once-" + (column === "target" ? "t" : "c");
+        const oncePct = discPct(onceKey);
+        const onceAmount = round2(t.once * newQty * (1 - oncePct / 100));
         const summary = document.createElement("span");
         summary.textContent = `${fmt(onceAmount)} руб. разово`;
-        label.append(" ", input);
-        wrapper.append(label, summary);
+        wrapper.append(input, summary);
         return wrapper;
       };
       tr.appendChild(first);
       if (!isProfile && !isDialog) {
         const currentCell = textCell(curText);
         currentCell.append(document.createElement("br"), quantityInput("current"));
+        currentCell.append(document.createElement("br"), oncePaymentInput("current"));
         tr.appendChild(currentCell);
       } else {
         tr.appendChild(textCell(curText));
       }
       tr.appendChild(includeCell("x" + key + "c"));
-      tr.appendChild(discountCell("x" + key + "c", false));
+      tr.appendChild(
+        isProfile || isDialog
+          ? discountCell("x" + key + "c", false)
+          : (() => {
+              const td = document.createElement("td");
+              td.className = "number-discount-cell";
+              const monthlyInput = discountCell("x" + key + "c", false).firstChild;
+              const onceInput = discountCell("x" + key + "-once-c", false).firstChild;
+              td.append(
+                numberDiscountControl("Ежемес.", monthlyInput),
+                numberDiscountControl("Разово", onceInput),
+              );
+              return td;
+            })(),
+      );
       if (!isProfile && !isDialog) {
         const targetCell = textCell(tgtText);
         targetCell.append(document.createElement("br"), quantityInput("target"));
+        targetCell.append(document.createElement("br"), oncePaymentInput("target"));
         tr.appendChild(targetCell);
       } else {
         tr.appendChild(textCell(tgtText));
       }
       tr.appendChild(includeCell("x" + key + "t"));
-      tr.appendChild(discountCell("x" + key + "t", false));
+      tr.appendChild(
+        isProfile || isDialog
+          ? discountCell("x" + key + "t", false)
+          : (() => {
+              const td = document.createElement("td");
+              td.className = "number-discount-cell";
+              const monthlyInput = discountCell("x" + key + "t", false).firstChild;
+              const onceInput = discountCell("x" + key + "-once-t", false).firstChild;
+              td.append(
+                numberDiscountControl("Ежемес.", monthlyInput),
+                numberDiscountControl("Разово", onceInput),
+              );
+              return td;
+            })(),
+      );
       const onceDiff = onceTgt - onceCur;
-      const monthlyDiff = compare(curText, tgtText);
-      const c =
-        includePct("x" + key + "c") && includePct("x" + key + "t")
-          ? monthlyDiff
-          : { text: "не учитывается", cls: "" };
+      const monthlyDiff = compareIncluded(
+        curText,
+        tgtText,
+        includePct("x" + key + "c"),
+        includePct("x" + key + "t"),
+      );
+      const c = monthlyDiff;
       const diff = document.createElement("td");
       diff.textContent = c.text;
       diff.className = c.cls;
@@ -506,39 +555,6 @@ function render() {
           : `${fmt(onceCur)} → ${fmt(onceTgt)} (${onceDiff > 0 ? "+" : ""}${fmt(onceDiff)}) руб.`;
       tr.appendChild(onceTd(onceText));
       body.appendChild(tr);
-
-      if (!isProfile && !isDialog) {
-        const onceRow = document.createElement("tr");
-        onceRow.className = "new-number-row";
-        onceRow.dataset.parentService = key;
-        const labelCell = document.createElement("td");
-        labelCell.textContent = `Новые номера (${fmt(t.once)} руб. за подключение)`;
-        const blankCells = (count) =>
-          Array.from({ length: count }, () => document.createElement("td"));
-        onceRow.append(
-          labelCell,
-          (() => {
-            const cell = document.createElement("td");
-            cell.append(oncePaymentInput("current"));
-            return cell;
-          })(),
-          ...blankCells(2),
-          (() => {
-            const cell = document.createElement("td");
-            cell.append(oncePaymentInput("target"));
-            return cell;
-          })(),
-          ...blankCells(2),
-          (() => {
-            const cell = document.createElement("td");
-            cell.textContent = `${onceDiff > 0 ? "+" : ""}${fmt(onceDiff)} руб.`;
-            cell.className = onceDiff > 0 ? "pos" : onceDiff < 0 ? "neg" : "";
-            return cell;
-          })(),
-          onceTd(),
-        );
-        body.appendChild(onceRow);
-      }
     });
 
   curSum += extraCur;
@@ -574,6 +590,14 @@ function render() {
       warnings.push(
         `На тарифе «${TARIFF_LABELS[tariff]}» включено ${rule.included} номеров; сверх них каждый номер стоит +${rule.fee} руб./мес. (сейчас ${n.total}, доплата ${fmt(n.overFee)} руб./мес.).`,
       );
+    }
+    if (PROFILE_INCLUDED[tariff]) {
+      const profiles = profilesFor(tariff, column);
+      if (profiles.overQty > 0) {
+        warnings.push(
+          `На тарифе «${TARIFF_LABELS[tariff]}» включено ${profiles.included} профилей сотрудников; сверх лимита доплата за дополнительные профили составит ${fmt(profiles.overQty * profilePrice(tariff, column))} руб./мес. (сейчас ${profiles.total}).`,
+        );
+      }
     }
     if (tariff.startsWith("bundle_")) {
       t2Warnings.push(
@@ -700,12 +724,15 @@ function render() {
   $("foot").replaceChildren(...footerRows);
 }
 
-// Подключает выпадающий список подсказок к полю ввода; возвращает функцию его скрытия
+// Подключает выпадающий список подсказок к полю ввода.
+// Поддерживает одиночный выбор и режим множественного выбора с галочками.
 function bindSuggest(inputId, listId, rowsFn, onEnter) {
   const input = $(inputId),
     list = $(listId);
   let items = [],
-    active = -1;
+    active = -1,
+    multipleMode = false,
+    selectedItems = new Set();
   // Закрывает список подсказок
   const hide = () => list.classList.remove("open");
   const pick = (i) => {
@@ -716,7 +743,9 @@ function bindSuggest(inputId, listId, rowsFn, onEnter) {
   const show = () => {
     const q = input.value.trim().toLowerCase();
     const source = rowsFn();
-    if (!q) {
+    if (multipleMode) {
+      items = source;
+    } else if (!q) {
       items = source;
     } else {
       items = [];
@@ -736,17 +765,60 @@ function bindSuggest(inputId, listId, rowsFn, onEnter) {
       });
     }
     active = -1;
+    const actions = document.createElement("li");
+    actions.className = "suggest-multi-actions";
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.textContent = multipleMode
+      ? "Готово"
+      : "Выбрать несколько";
+    toggle.onmousedown = (e) => e.preventDefault();
+    toggle.onclick = () => {
+      if (!multipleMode) {
+        multipleMode = true;
+        selectedItems.clear();
+        show();
+        return;
+      }
+      multipleMode = false;
+      hide();
+      input.focus();
+    };
+    actions.append(toggle);
+
     list.replaceChildren(
+      actions,
       ...items.map((r, i) => {
         const li = document.createElement("li");
-        li.textContent = r.text;
         li.classList.toggle("suggest-heading", Boolean(r.heading));
-        if (r.heading) li.setAttribute("aria-disabled", "true");
-        else
+        if (r.heading) {
+          li.textContent = r.text;
+          li.setAttribute("aria-disabled", "true");
+        } else if (multipleMode) {
+          const checkbox = document.createElement("input");
+          checkbox.type = "checkbox";
+          checkbox.className = "include-radio suggest-multi-checkbox";
+          checkbox.checked = selectedItems.has(r.text);
+          checkbox.onchange = () => {
+            if (checkbox.checked) selectedItems.add(r.text);
+            else selectedItems.delete(r.text);
+            input.value = [...selectedItems].join("; ");
+            input.dispatchEvent(new Event("input"));
+          };
+          li.append(checkbox, document.createTextNode(r.text));
+          li.onmousedown = (e) => e.preventDefault();
+          li.onclick = (e) => {
+            if (e.target === checkbox) return;
+            checkbox.checked = !checkbox.checked;
+            checkbox.dispatchEvent(new Event("change"));
+          };
+        } else {
+          li.textContent = r.text;
           li.onmousedown = (e) => {
             e.preventDefault();
             pick(i);
           };
+        }
         return li;
       }),
     );
@@ -875,6 +947,18 @@ function featureRows(prod, selectedRows) {
 
 // Добавляет функцию из поля ввода в список по точному названию и перерисовывает
 function addFeature(inputId, prod, list, rerender) {
+  const texts = $(inputId).value
+    .split(";")
+    .map((text) => text.trim())
+    .filter(Boolean);
+  if (texts.length > 1) {
+    texts.forEach((text) => {
+      $(inputId).value = text;
+      addFeature(inputId, prod, list, rerender);
+    });
+    $(inputId).value = "";
+    return;
+  }
   const text = $(inputId).value.trim().toLowerCase();
   if (prod === "vats" && text === PACKAGE_LABEL.toLowerCase()) {
     packageOn = true;
@@ -925,6 +1009,7 @@ function tariffOptions(tariffs) {
     { label: "Публичные", tariffs: ["basic", "extended", "maximum", "virtual_number"] },
     { label: "Непубличные", tariffs: ["start", "growth", "perspective"] },
     { label: "Бандл с Т2", tariffs: ["bundle_basic", "bundle_extended", "bundle_maximum"] },
+    { label: "Архивные", tariffs: ["initial", "classic", "free"] },
   ];
 
   return groups.flatMap(({ label, tariffs: groupTariffs }) => {

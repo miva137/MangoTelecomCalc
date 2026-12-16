@@ -7,7 +7,7 @@ function renderKcChips() {
     ul.appendChild(
       makeChip(param, () => {
         kcState.selected = kcState.selected.filter((x) => x !== idx);
-        // Количество удалённой строки больше не участвует в расчёте КЦ
+        // Количество удалённой строки больше не участвует в расчёте КЦ.
         delete kcState.qty[idx];
         renderKc();
       }),
@@ -88,17 +88,7 @@ function renderKc() {
         : discountText(tgtVal, discPct(key + "t"));
     const includeC = !kcCurrentUnavailable && includePct(key + "c"),
       includeT = !kcTargetUnavailable && includePct(key + "t");
-    const c = kcCurrentUnavailable
-      ? includeT && !isUnavailable(tgtT)
-        ? compare("0 руб./мес.", tgtT)
-        : { text: "не учитывается", cls: "" }
-      : kcTargetUnavailable
-        ? includeC && !isUnavailable(curT)
-          ? compare(curT, "0 руб./мес.")
-          : { text: "не учитывается", cls: "" }
-        : includeC && includeT
-          ? compare(curT, tgtT)
-          : { text: "не учитывается", cls: "" };
+    const c = compareIncluded(curT, tgtT, includeC, includeT);
     const pc = parseValue(curT),
       pt = parseValue(tgtT);
     if (includeC && pc) {
@@ -214,11 +204,9 @@ $("addKc").onchange = () => {
   }
   update();
 };
-// Показ или скрытие столбцов скидок сбрасывает введённые скидки
+// Показ или скрытие столбцов скидок сбрасывает введённые скидки.
 $("showDiscounts").onchange = (e) => {
-  Object.keys(rowDiscount).forEach((key) => {
-    delete rowDiscount[key];
-  });
+  clearKeys(rowDiscount);
   document.body.classList.toggle("hide-discounts", !e.target.checked);
   update();
 };
@@ -230,6 +218,10 @@ $("kcAdd").onclick = () =>
 // Восстанавливает набор услуг КЦ, выбранный по умолчанию
 $("kcClearServices").onclick = () => {
   kcResetToDefaults();
+  kcState.selected = [];
+  kcState.qty = {};
+  clearKeys(rowDiscount);
+  clearKeys(rowInclude, (key) => key.startsWith("k"));
   $("kcFeature").value = "";
   renderKc();
 };

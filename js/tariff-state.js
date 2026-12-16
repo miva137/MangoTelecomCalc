@@ -57,6 +57,9 @@ const NUMBER_RULES = {
   basic: { limit: 3, included: 3, fee: 0 },
   extended: { limit: 15, included: 15, fee: 0 },
   maximum: { limit: Infinity, included: 15, fee: 150 },
+  initial: { limit: 2, included: 2, fee: 150 },
+  classic: { limit: 5, included: 5, fee: 150 },
+  free: { limit: 20, included: 20, fee: 150 },
   start: { limit: 5, included: 5, fee: 0 },
   growth: { limit: 30, included: 10, fee: 150 },
   perspective: { limit: Infinity, included: Infinity, fee: 0 },
@@ -89,6 +92,13 @@ const EXTRA_ITEMS = [
     text: "Манго Диалоги (1 000 руб./мес., доп. канал 1 000 руб./мес.)",
   },
 ];
+
+// Количество профилей сотрудников, включённых без доплаты
+const PROFILE_INCLUDED = {
+  initial: 10,
+  classic: 40,
+  free: 150,
+};
 
 // Базовая цена Манго Диалоги и цена каждого дополнительного канала в руб./мес.
 const DIALOG_BASE = 1000,
@@ -124,15 +134,27 @@ const profileQtys = { current: 0, target: 0 };
 let mainTotals = { cur: 0, tgt: 0 };
 // Выбранные функции КЦ и количества строк с настраиваемым числом единиц
 const kcState = { selected: [], qty: {} };
-// Скидки по строкам: v+индекс (ВАТС), k+индекс (КЦ), x+ключ (дополнительные услуги)
+// Скидки по строкам: v+индекс (ВАТС), k+индекс (КЦ), x+ключ (дополнительные услуги).
+// Для номеров ежемесячная и разовая скидки хранятся под разными ключами.
 const rowDiscount = {};
-// Независимое включение строк в итог сравнения для текущего и нового тарифа
+// Независимое включение строк в итог сравнения для текущего и нового тарифа.
 const rowInclude = {};
 const includePct = (key) => rowInclude[key] !== false;
 // Возвращает процент скидки строки
 const discPct = (key) => rowDiscount[key] || 0;
 // Округляет до копеек
 const round2 = (n) => Math.round(n * 100) / 100;
+
+const clearKeys = (object, predicate = () => true) => {
+  Object.keys(object).forEach((key) => predicate(key) && delete object[key]);
+};
+const resetNumberQtys = () => {
+  Object.keys(targetNumberQtys).forEach((key) => {
+    targetNumberQtys[key] = 0;
+    newNumberQtys.current[key] = 0;
+    newNumberQtys.target[key] = 0;
+  });
+};
 
 // Пересчитывает денежное значение строки со скидкой; прочие значения не меняет
 function discountText(text, pct) {

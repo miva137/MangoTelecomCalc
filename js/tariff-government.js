@@ -301,12 +301,8 @@ function initGovernmentCalculation() {
   $("governmentClearServices").onclick = () => {
     governmentSelected.length = 0;
     governmentExtraSelected.length = 0;
-    Object.keys(governmentNumberQty).forEach(
-      (key) => delete governmentNumberQty[key],
-    );
-    Object.keys(governmentNewNumberQty).forEach(
-      (key) => delete governmentNewNumberQty[key],
-    );
+    clearKeys(governmentNumberQty);
+    clearKeys(governmentNewNumberQty);
     governmentStorageGb = 0.05;
     governmentSipTrunkLines = 5;
     resetGovernmentKcDefaults();
