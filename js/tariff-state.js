@@ -134,15 +134,27 @@ const profileQtys = { current: 0, target: 0 };
 let mainTotals = { cur: 0, tgt: 0 };
 // Выбранные функции КЦ и количества строк с настраиваемым числом единиц
 const kcState = { selected: [], qty: {} };
-// Скидки по строкам: v+индекс (ВАТС), k+индекс (КЦ), x+ключ (дополнительные услуги)
+// Скидки по строкам: v+индекс (ВАТС), k+индекс (КЦ), x+ключ (дополнительные услуги).
+// Для номеров ежемесячная и разовая скидки хранятся под разными ключами.
 const rowDiscount = {};
-// Независимое включение строк в итог сравнения для текущего и нового тарифа
+// Независимое включение строк в итог сравнения для текущего и нового тарифа.
 const rowInclude = {};
 const includePct = (key) => rowInclude[key] !== false;
 // Возвращает процент скидки строки
 const discPct = (key) => rowDiscount[key] || 0;
 // Округляет до копеек
 const round2 = (n) => Math.round(n * 100) / 100;
+
+const clearKeys = (object, predicate = () => true) => {
+  Object.keys(object).forEach((key) => predicate(key) && delete object[key]);
+};
+const resetNumberQtys = () => {
+  Object.keys(targetNumberQtys).forEach((key) => {
+    targetNumberQtys[key] = 0;
+    newNumberQtys.current[key] = 0;
+    newNumberQtys.target[key] = 0;
+  });
+};
 
 // Пересчитывает денежное значение строки со скидкой; прочие значения не меняет
 function discountText(text, pct) {

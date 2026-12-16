@@ -33,6 +33,7 @@ function renderedVatsRows(cur, tgt) {
 
 // Отрисовка таблиц и интерфейса ВАТС/КЦ, подсказки поиска и переключение режимов расчёта.
 // Подключает дополнительный профиль сотрудника по умолчанию для тарифов Старт, Рост и Перспектива.
+// Архивные тарифы используют собственные квоты профилей и номеров.
 function applyDefaultProfile(cur, tgt) {
   if (
     product !== "vats" ||
@@ -188,10 +189,7 @@ function render() {
       tgtT = discountText(licenseValue(rowValue(r, tgt, "target")), pctT);
     const includeC = includePct(key + "c"),
       includeT = includePct(key + "t");
-    const c =
-      includeC && includeT
-        ? compare(curT, tgtT)
-        : { text: "не учитывается", cls: "" };
+    const c = compareIncluded(curT, tgtT, includeC, includeT);
     const pc = parseValue(curT),
       pt = parseValue(tgtT);
     if (includeC && pc) {
@@ -297,10 +295,12 @@ function render() {
     tr.appendChild(includeCell("pkgt"));
     tr.appendChild(discountCell("pkgt", false));
     const diff = document.createElement("td");
-    const c =
-      includePct("pkgc") && includePct("pkgt")
-        ? compare(curText, tgtText)
-        : { text: "не учитывается", cls: "" };
+    const c = compareIncluded(
+      curText,
+      tgtText,
+      includePct("pkgc"),
+      includePct("pkgt"),
+    );
     diff.textContent = c.text;
     diff.className = c.cls;
     tr.appendChild(diff);
@@ -535,11 +535,13 @@ function render() {
             })(),
       );
       const onceDiff = onceTgt - onceCur;
-      const monthlyDiff = compare(curText, tgtText);
-      const c =
-        includePct("x" + key + "c") && includePct("x" + key + "t")
-          ? monthlyDiff
-          : { text: "не учитывается", cls: "" };
+      const monthlyDiff = compareIncluded(
+        curText,
+        tgtText,
+        includePct("x" + key + "c"),
+        includePct("x" + key + "t"),
+      );
+      const c = monthlyDiff;
       const diff = document.createElement("td");
       diff.textContent = c.text;
       diff.className = c.cls;
@@ -722,12 +724,15 @@ function render() {
   $("foot").replaceChildren(...footerRows);
 }
 
-// Подключает выпадающий список подсказок к полю ввода; возвращает функцию его скрытия
+// Подключает выпадающий список подсказок к полю ввода.
+// Поддерживает одиночный выбор и режим множественного выбора с галочками.
 function bindSuggest(inputId, listId, rowsFn, onEnter) {
   const input = $(inputId),
     list = $(listId);
   let items = [],
-    active = -1;
+    active = -1,
+    multipleMode = false,
+    selectedItems = new Set();
   // Закрывает список подсказок
   const hide = () => list.classList.remove("open");
   const pick = (i) => {
@@ -738,7 +743,9 @@ function bindSuggest(inputId, listId, rowsFn, onEnter) {
   const show = () => {
     const q = input.value.trim().toLowerCase();
     const source = rowsFn();
-    if (!q) {
+    if (multipleMode) {
+      items = source;
+    } else if (!q) {
       items = source;
     } else {
       items = [];
@@ -758,17 +765,60 @@ function bindSuggest(inputId, listId, rowsFn, onEnter) {
       });
     }
     active = -1;
+    const actions = document.createElement("li");
+    actions.className = "suggest-multi-actions";
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.textContent = multipleMode
+      ? "Готово"
+      : "Выбрать несколько";
+    toggle.onmousedown = (e) => e.preventDefault();
+    toggle.onclick = () => {
+      if (!multipleMode) {
+        multipleMode = true;
+        selectedItems.clear();
+        show();
+        return;
+      }
+      multipleMode = false;
+      hide();
+      input.focus();
+    };
+    actions.append(toggle);
+
     list.replaceChildren(
+      actions,
       ...items.map((r, i) => {
         const li = document.createElement("li");
-        li.textContent = r.text;
         li.classList.toggle("suggest-heading", Boolean(r.heading));
-        if (r.heading) li.setAttribute("aria-disabled", "true");
-        else
+        if (r.heading) {
+          li.textContent = r.text;
+          li.setAttribute("aria-disabled", "true");
+        } else if (multipleMode) {
+          const checkbox = document.createElement("input");
+          checkbox.type = "checkbox";
+          checkbox.className = "include-radio suggest-multi-checkbox";
+          checkbox.checked = selectedItems.has(r.text);
+          checkbox.onchange = () => {
+            if (checkbox.checked) selectedItems.add(r.text);
+            else selectedItems.delete(r.text);
+            input.value = [...selectedItems].join("; ");
+            input.dispatchEvent(new Event("input"));
+          };
+          li.append(checkbox, document.createTextNode(r.text));
+          li.onmousedown = (e) => e.preventDefault();
+          li.onclick = (e) => {
+            if (e.target === checkbox) return;
+            checkbox.checked = !checkbox.checked;
+            checkbox.dispatchEvent(new Event("change"));
+          };
+        } else {
+          li.textContent = r.text;
           li.onmousedown = (e) => {
             e.preventDefault();
             pick(i);
           };
+        }
         return li;
       }),
     );
@@ -897,6 +947,18 @@ function featureRows(prod, selectedRows) {
 
 // Добавляет функцию из поля ввода в список по точному названию и перерисовывает
 function addFeature(inputId, prod, list, rerender) {
+  const texts = $(inputId).value
+    .split(";")
+    .map((text) => text.trim())
+    .filter(Boolean);
+  if (texts.length > 1) {
+    texts.forEach((text) => {
+      $(inputId).value = text;
+      addFeature(inputId, prod, list, rerender);
+    });
+    $(inputId).value = "";
+    return;
+  }
   const text = $(inputId).value.trim().toLowerCase();
   if (prod === "vats" && text === PACKAGE_LABEL.toLowerCase()) {
     packageOn = true;

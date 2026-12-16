@@ -617,13 +617,31 @@ td:first-child input.qty {
   padding: 3px 4px;
   text-align: center;
 }
-.include-radio {
-  width: 14px;
-  height: 14px;
-  accent-color: var(--orange);
+input[id^="disc-"] {
+  border: 1px solid var(--orange);
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px var(--orange-soft);
+}
+input[id^="disc-"]:focus {
+  border-color: var(--orange);
+  box-shadow: 0 0 0 3px var(--orange-soft);
+}
+input[type="checkbox"].include-radio {
+  width: 15px;
+  height: 15px;
+  appearance: auto;
+  -webkit-appearance: checkbox;
+  accent-color: #d9875f;
   margin: 0 2px;
   cursor: pointer;
   vertical-align: middle;
+  transition: accent-color 180ms ease, filter 180ms ease, transform 120ms ease;
+}
+input[type="checkbox"].include-radio:not(:checked) {
+  accent-color: #b9b5b2;
+}
+input[type="checkbox"].include-radio:active {
+  transform: scale(0.88);
 }
 td:first-child .csel {
   display: inline-block;
@@ -733,9 +751,9 @@ ul#governmentKcChips li {
   align-items: center;
   min-height: 40px;
   box-sizing: border-box;
-  background: #fff8f4;
-  color: #666;
-  border: 1px solid #e9c9b9;
+  background: #ffe1cf;
+  color: #272727;
+  border: 1px solid #d9875f;
   border-radius: 6px;
   padding: 7px 12px;
   margin: 4px 8px 4px 0;
@@ -793,8 +811,8 @@ label.checkbox-chip {
   min-height: 40px;
   box-sizing: border-box;
   background: #fff8f4;
-  color: #666;
-  border: 1px solid #e9c9b9;
+  color: #555;
+  border: 1px solid #edd0c1;
   border-radius: 6px;
   padding: 7px 12px;
   margin: 0;
@@ -803,8 +821,16 @@ label.checkbox-chip {
   transition: border-color 0.2s ease, background 0.2s ease;
 }
 label.checkbox-chip:hover {
-  background: #fff1e9;
-  border-color: #dca88d;
+  background: #ffe9dc;
+  border-color: #dda184;
+}
+label.checkbox-chip:has(input:checked) {
+  background: #ffe1cf;
+  border-color: #d9875f;
+  color: #3e3e3e;
+}
+label.checkbox-chip:active {
+  filter: brightness(0.97);
 }
 label.checkbox-chip input[type="checkbox"] {
   position: absolute;
@@ -812,13 +838,16 @@ label.checkbox-chip input[type="checkbox"] {
   height: 1px;
   opacity: 0;
 }
+label.checkbox-chip input[type="checkbox"]:not(.include-radio) + .toggle-track {
+  background: #b9b5b2;
+}
 .toggle-track {
   position: relative;
   flex: 0 0 34px;
   width: 34px;
   height: 20px;
   border-radius: 10px;
-  background: #c5c1bf;
+  background: #b9b5b2;
   transition: background 0.2s ease;
 }
 .toggle-track::after {
@@ -834,13 +863,14 @@ label.checkbox-chip input[type="checkbox"] {
   transition: transform 0.2s ease;
 }
 label.checkbox-chip input:checked + .toggle-track {
-  background: #d98661;
+  background: #d9875f !important;
 }
 label.checkbox-chip input:checked + .toggle-track::after {
   transform: translateX(14px);
+  background: #fff;
 }
 label.checkbox-chip input:focus-visible + .toggle-track {
-  outline: 2px solid #d98661;
+  outline: 2px solid #d9875f;
   outline-offset: 3px;
 }
 /* Скрытие столбцов скидок когда чекбокс "Показать скидки" не отмечен */
@@ -933,6 +963,8 @@ body .once-col {
   display: block;
 }
 .suggest-list li {
+  min-height: 34px;
+  box-sizing: border-box;
   margin: 2px 6px;
   padding: 8px 12px;
   font-size: 13px;
@@ -943,7 +975,39 @@ body .once-col {
   white-space: normal;
 }
 /* Подсветка подсказки при наведении мыши и выборе стрелками */
-.suggest-list li:hover:not(.suggest-heading),
+.suggest-list li:hover:not(.suggest-heading) {
+  background: var(--orange-soft);
+}
+.suggest-multi-actions {
+  position: static;
+  padding: 4px 12px 6px;
+  background: #fff;
+  border-top: 0;
+}
+.suggest-multi-actions button {
+  width: auto;
+  min-height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #b85f32;
+  font-size: 12px;
+  line-height: 22px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.suggest-multi-actions button:hover {
+  color: #8f4824;
+}
+.suggest-multi-checkbox {
+  margin: 0 10px 0 0;
+  flex: 0 0 15px;
+}
+.suggest-list li:has(.suggest-multi-checkbox) {
+  display: flex;
+  align-items: center;
+}
 .suggest-list li.active {
   background: var(--orange-soft);
   color: var(--text-dark);

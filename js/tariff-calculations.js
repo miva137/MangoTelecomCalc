@@ -8,7 +8,7 @@ function parseValue(text) {
   return { num: parseFloat(m[1].replace(/\s/g, "").replace(",", ".")), unit };
 }
 
-// Число для сравнения: отсутствие или включение в тариф (—, +, ✓) считается как 0 с единицей другого значения
+// Число для сравнения: отсутствие или включение в тариф (—, +, ✓) учитывается с нулевой стоимостью.
 function numericValue(v, other) {
   if (v === "+" || v === "✓" || isUnavailable(v))
     return { num: 0, unit: parseValue(other)?.unit ?? "" };
@@ -16,8 +16,25 @@ function numericValue(v, other) {
 }
 
 // Возвращает текст разницы и класс: pos (рост суммы, красный), neg (снижение, зелёный)
+function compareIncluded(a, b, includeA, includeB) {
+  const pa = parseValue(a);
+  const pb = parseValue(b);
+  const unit = pa?.unit || pb?.unit || "руб./мес.";
+  const left = includeA ? a : "0 " + unit;
+  const right = includeB ? b : "0 " + unit;
+  return compare(left, right);
+}
+
 function compare(a, b) {
   if (a === b) return { text: "без изменений", cls: "" };
+  const aAvailable = a === "✓" || a === "+";
+  const bAvailable = b === "✓" || b === "+";
+  const aUnavailable = isUnavailable(a);
+  const bUnavailable = isUnavailable(b);
+  if (aUnavailable && bAvailable)
+    return { text: "+ подключено", cls: "pos", delta: 1, unit: "" };
+  if (aAvailable && bUnavailable)
+    return { text: "- отключено", cls: "neg", delta: -1, unit: "" };
   const pa = numericValue(a, b),
     pb = numericValue(b, a);
   if (pa && pb && pa.unit === pb.unit) {
@@ -32,7 +49,14 @@ function compare(a, b) {
       unit: pb.unit,
     };
   }
-  return { text: show(b) + " (не сравнимо)", cls: "" };
+  const from = show(a);
+  const to = show(b);
+  if (isUnavailable(a) && !isUnavailable(b))
+    return { text: "+ подключено: " + to, cls: "pos", unit: "" };
+  if (!isUnavailable(a) && isUnavailable(b))
+    return { text: "- отключено: " + from, cls: "neg", unit: "" };
+  if (a !== b)
+    return { text: from + " → " + to, cls: "pos", unit: "" };
 }
 
 // Возвращает общее количество введённых номеров: текущих и новых подключений

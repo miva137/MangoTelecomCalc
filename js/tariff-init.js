@@ -7,14 +7,8 @@ function init() {
   // Сбрасывает добавленные номера и профили при переключении продукта
   extras = [];
   packageOn = true;
-  Object.keys(qtys).forEach((k) => {
-    qtys[k] = 0;
-  });
-  Object.keys(targetNumberQtys).forEach((k) => {
-    targetNumberQtys[k] = 0;
-    newNumberQtys.current[k] = 0;
-    newNumberQtys.target[k] = 0;
-  });
+  clearKeys(qtys);
+  resetNumberQtys();
   Object.keys(storageState).forEach((k) => {
     delete storageState[k];
   });
@@ -79,21 +73,14 @@ $("clearServices").onclick = () => {
   const defaultFeatures = product === "kc" ? DEFAULT_KC_FEATURES : DEFAULT_FEATURES;
   selected = productData(product).rows
     .map((row, index) => ({ row, index }))
-    .filter(
-      ({ row, index }) =>
-        index > 0 && defaultFeatures.includes(row.parameter),
-    )
+    .filter(({ row, index }) => index > 0 && defaultFeatures.includes(row.parameter))
     .map(({ index }) => index);
   extras = [];
   packageOn = true;
-  Object.keys(qtys).forEach((key) => {
-    qtys[key] = 0;
-  });
-  Object.keys(targetNumberQtys).forEach((key) => {
-    targetNumberQtys[key] = 0;
-    newNumberQtys.current[key] = 0;
-    newNumberQtys.target[key] = 0;
-  });
+  clearKeys(rowDiscount);
+  clearKeys(rowInclude);
+  clearKeys(qtys);
+  resetNumberQtys();
   sipTrunkLineState.current = 5;
   sipTrunkLineState.target = 5;
   profileQtys.current = 0;

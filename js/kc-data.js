@@ -26,214 +26,88 @@ const KC_DATA = {
           profi: "3 400 руб./мес.",
           corporation: "по запросу",
         },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Омниканальные коммуникации (звонки, чаты, видеосвязь)",
         values: { start: "✓", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Мониторинг очереди входящих обращений",
         values: { start: "✓", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Статусы активности и занятость операторов",
         values: { start: "✓", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Базовая аналитика по обращениям",
         values: { start: "✓", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter:
           "Отчёты «Контроль сотрудников» / «Карточка рабочего дня» / «Рабочее время»",
         values: { start: "✓", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Суфлирование, подключение к разговорам, перехват",
         values: { start: "✓", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter:
           "Внешний справочник абонентов, обратные звонки, «История вызовов»",
         values: { start: "✓", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Отчёт «Пропущенные звонки» (новое)",
         values: { start: "✓", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Отчёт «Обслуживание входящих вызовов»",
         values: { start: "✓", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Классификация и обработка вызовов по тематикам",
         values: { start: "✓", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Геймификация, задачи, база знаний",
         values: { start: "✓", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Расширенная аналитика по обращениям и группам",
         values: { start: "—", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Панель мониторинга",
         values: { start: "—", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Отчёт «Показатели производительности сотрудников»",
         values: { start: "—", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Отчёт «Показатели производительности групп»",
         values: { start: "—", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Отчёт «История работы операторов»",
         values: { start: "—", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Пользовательские статусы",
         values: { start: "—", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Отложенный звонок",
         values: { start: "—", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Контроль перезвонов по пропущенным звонкам",
         values: { start: "—", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Дашборд",
         values: { start: "—", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Защита номеров",
@@ -253,42 +127,18 @@ const KC_DATA = {
       {
         parameter: "Чат",
         values: { start: "✓", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Видеоконференции",
         values: { start: "✓", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Сделки",
         values: { start: "—", optimum: "—", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Кол-во пользовательских полей в сделках",
         values: { start: "—", optimum: "—", profi: "20", corporation: "20" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Лимит на количество сделок",
@@ -297,12 +147,6 @@ const KC_DATA = {
           optimum: "—",
           profi: "без ограничений",
           corporation: "без ограничений",
-        },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
         },
       },
       {
@@ -313,12 +157,6 @@ const KC_DATA = {
           profi: "10 ГБ",
           corporation: "10 ГБ",
         },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Исходящий обзвон роботом или операторами",
@@ -327,12 +165,6 @@ const KC_DATA = {
           optimum: "✓",
           profi: "✓",
           corporation: "✓",
-        },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
         },
       },
       {
@@ -343,42 +175,18 @@ const KC_DATA = {
           profi: "✓",
           corporation: "✓",
         },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Автодозвон по новым заявкам/лидам",
         values: { start: "—", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Повторение попыток дозвона",
         values: { start: "—", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Перевод вызова на оператора при обзвоне роботом",
         values: { start: "—", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "АнтиРобот (определение автоответчиков)",
@@ -388,62 +196,26 @@ const KC_DATA = {
           profi: "20 коп./вызов",
           corporation: "20 коп./вызов",
         },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Аналитика по запущенному обзвону",
         values: { start: "—", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Автоотправка сообщений при недозвоне",
         values: { start: "—", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Интеграция по API для загрузки баз и запуска на прозвон",
         values: { start: "—", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Предиктивный режим обзвона",
         values: { start: "—", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Проверка на дубли",
         values: { start: "—", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Перебор номеров",
@@ -453,22 +225,10 @@ const KC_DATA = {
           profi: "✓",
           corporation: "✓",
         },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Загрузка базы с несколькими номерами одного клиента",
         values: { start: "—", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Исходящий обзвон PRO",
@@ -478,32 +238,14 @@ const KC_DATA = {
           profi: "✓",
           corporation: "✓",
         },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Определение региона клиента",
         values: { start: "—", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Автоподстановка номера по коду региона",
         values: { start: "—", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Минута разговора через SIP-транк без номеров Mango office",
@@ -513,22 +255,10 @@ const KC_DATA = {
           profi: "0,1 руб./мин",
           corporation: "0,1 руб./мин",
         },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Подключение 1 канала каждого типа текстовых коммуникаций",
         values: { start: "✓", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Расширенная версия «Манго Диалоги»",
@@ -546,18 +276,42 @@ const KC_DATA = {
         },
       },
       {
+        parameter: "Манго Диалоги (stand alone)",
+        values: {
+          start: "1 000 руб./мес.",
+          optimum: "1 000 руб./мес.",
+          profi: "1 000 руб./мес.",
+          corporation: "1 000 руб./мес.",
+        },
+        newValues: {
+          start: "1 000 руб./мес.",
+          optimum: "1 000 руб./мес.",
+          profi: "1 000 руб./мес.",
+          corporation: "1 000 руб./мес.",
+        },
+      },
+      {
+        parameter: "Манго Диалоги (Первый)",
+        values: {
+          start: "1 000 руб./мес.",
+          optimum: "1 000 руб./мес.",
+          profi: "1 000 руб./мес.",
+          corporation: "1 000 руб./мес.",
+        },
+        newValues: {
+          start: "2 000 руб./мес.",
+          optimum: "2 000 руб./мес.",
+          profi: "2 000 руб./мес.",
+          corporation: "2 000 руб./мес.",
+        },
+      },
+      {
         parameter: "Манго Диалоги «Личные каналы» (Telegram)",
         values: {
           start: "3 500 руб./мес.",
           optimum: "3 500 руб./мес.",
           profi: "3 500 руб./мес.",
           corporation: "3 500 руб./мес.",
-        },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
         },
       },
       {
@@ -568,12 +322,6 @@ const KC_DATA = {
           profi: "3 500 руб./мес.",
           corporation: "3 500 руб./мес.",
         },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Манго Диалоги «Личные каналы» (Telegram-тест)",
@@ -582,12 +330,6 @@ const KC_DATA = {
           optimum: "1 500 руб./мес.",
           profi: "1 500 руб./мес.",
           corporation: "1 500 руб./мес.",
-        },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
         },
       },
       {
@@ -598,12 +340,6 @@ const KC_DATA = {
           profi: "1 500 руб./мес.",
           corporation: "1 500 руб./мес.",
         },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Авито Работа",
@@ -612,12 +348,6 @@ const KC_DATA = {
           optimum: "10 000 руб./мес.",
           profi: "10 000 руб./мес.",
           corporation: "10 000 руб./мес.",
-        },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
         },
       },
       {
@@ -628,22 +358,10 @@ const KC_DATA = {
           profi: "4 000 руб./мес.",
           corporation: "4 000 руб./мес.",
         },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Массовые текстовые рассылки с отпиской",
         values: { start: "✓", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "WhatsApp: подключение бизнес-аккаунта (с НДС)",
@@ -652,12 +370,6 @@ const KC_DATA = {
           optimum: "8 000 руб./разово",
           profi: "8 000 руб./разово",
           corporation: "8 000 руб./разово",
-        },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
         },
       },
       {
@@ -668,12 +380,6 @@ const KC_DATA = {
           profi: "7 800 руб./мес.",
           corporation: "7 800 руб./мес.",
         },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "WhatsApp «2 000 контактов»",
@@ -682,12 +388,6 @@ const KC_DATA = {
           optimum: "12 000 руб./мес.",
           profi: "12 000 руб./мес.",
           corporation: "12 000 руб./мес.",
-        },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
         },
       },
       {
@@ -698,12 +398,6 @@ const KC_DATA = {
           profi: "24 000 руб./мес.",
           corporation: "24 000 руб./мес.",
         },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "WhatsApp «10 000 контактов»",
@@ -712,12 +406,6 @@ const KC_DATA = {
           optimum: "36 000 руб./мес.",
           profi: "36 000 руб./мес.",
           corporation: "36 000 руб./мес.",
-        },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
         },
       },
       {
@@ -728,12 +416,6 @@ const KC_DATA = {
           profi: "48 000 руб./мес.",
           corporation: "48 000 руб./мес.",
         },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "WhatsApp: доп. контакт свыше 1 000",
@@ -742,12 +424,6 @@ const KC_DATA = {
           optimum: "15,1 руб./шт.",
           profi: "15,1 руб./шт.",
           corporation: "15,1 руб./шт.",
-        },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
         },
       },
       {
@@ -758,12 +434,6 @@ const KC_DATA = {
           profi: "12,6 руб./шт.",
           corporation: "12,6 руб./шт.",
         },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "WhatsApp: доп. контакт свыше 5 000",
@@ -773,12 +443,6 @@ const KC_DATA = {
           profi: "10,8 руб./шт.",
           corporation: "10,8 руб./шт.",
         },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "WhatsApp: доп. контакт свыше 10 000",
@@ -787,12 +451,6 @@ const KC_DATA = {
           optimum: "8,7 руб./шт.",
           profi: "8,7 руб./шт.",
           corporation: "8,7 руб./шт.",
-        },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
         },
       },
       {
@@ -878,12 +536,6 @@ const KC_DATA = {
           profi: "2 000 руб./мес.",
           corporation: "2 000 руб./мес.",
         },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Оценка разговоров по бланкам с апелляцией",
@@ -892,12 +544,6 @@ const KC_DATA = {
           optimum: "2 300 руб./мес.",
           profi: "2 300 руб./мес.",
           corporation: "2 300 руб./мес.",
-        },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
         },
       },
       {
@@ -908,12 +554,6 @@ const KC_DATA = {
           profi: "1 000 руб./мес.",
           corporation: "1 000 руб./мес.",
         },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Уведомления о постзвонковых оценках",
@@ -923,22 +563,10 @@ const KC_DATA = {
           profi: "1 000 руб./мес.",
           corporation: "1 000 руб./мес.",
         },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Отчёт «Контроль контролёров»",
         values: { start: "—", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Запись экрана за 1 лицензию",
@@ -947,12 +575,6 @@ const KC_DATA = {
           optimum: "800 руб./мес.",
           profi: "800 руб./мес.",
           corporation: "800 руб./мес.",
-        },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
         },
       },
       {
@@ -978,22 +600,10 @@ const KC_DATA = {
           profi: "1 000 руб./мес.",
           corporation: "1 000 руб./мес.",
         },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Премиальные голоса для роботов",
         values: { start: "✓", optimum: "✓", profi: "✓", corporation: "✓" },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Модуль «Чат-боты»",
@@ -1018,12 +628,6 @@ const KC_DATA = {
           profi: "✓",
           corporation: "✓",
         },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Робот-администратор",
@@ -1032,12 +636,6 @@ const KC_DATA = {
           optimum: "10 000 руб./мес.",
           profi: "10 000 руб./мес.",
           corporation: "10 000 руб./мес.",
-        },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
         },
       },
       {
@@ -1048,12 +646,6 @@ const KC_DATA = {
           profi: "5 000 руб./мес.",
           corporation: "5 000 руб./мес.",
         },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
-        },
       },
       {
         parameter: "Конструктор отчётов",
@@ -1062,12 +654,6 @@ const KC_DATA = {
           optimum: "26 000 руб./мес.",
           profi: "26 000 руб./мес.",
           corporation: "26 000 руб./мес.",
-        },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
         },
       },
       {
@@ -1078,12 +664,6 @@ const KC_DATA = {
           optimum: "то же",
           profi: "то же",
           corporation: "то же",
-        },
-        newValues: {
-          start: "",
-          optimum: "",
-          profi: "",
-          corporation: "",
         },
       },
     ],
