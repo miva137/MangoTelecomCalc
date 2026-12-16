@@ -235,7 +235,7 @@ function render() {
           : isSipTrunkLines(r)
             ? sipTrunkLinesPriceCell("current", curT, cur !== "virtual_number")
             : isCallTrackingProvider(r)
-              ? callTrackingPriceCell("current", curT, "provider")
+              ? callTrackingPriceCell("current", curT, "provider", r)
               : isCallTrackingSession(r)
                 ? callTrackingPriceCell("current", curT, "session")
                 : storagePriceCell(isStorage(r) ? cur : "", curT),
@@ -250,7 +250,7 @@ function render() {
           : isSipTrunkLines(r)
             ? sipTrunkLinesPriceCell("target", tgtT, tgt !== "virtual_number")
             : isCallTrackingProvider(r)
-              ? callTrackingPriceCell("target", tgtT, "provider")
+              ? callTrackingPriceCell("target", tgtT, "provider", r)
               : isCallTrackingSession(r)
                 ? callTrackingPriceCell("target", tgtT, "session")
                 : storagePriceCell(isStorage(r) ? tgt : "", tgtT),
@@ -311,6 +311,14 @@ function render() {
   }
 
   // Строки добавленных номеров и доп. профилей: количество задаётся прямо в строке
+  const numberDiscountControl = (labelText, input) => {
+    const wrapper = document.createElement("div");
+    wrapper.className = "number-discount-control";
+    const label = document.createElement("span");
+    label.textContent = labelText;
+    wrapper.append(label, input);
+    return wrapper;
+  };
   let extraCur = 0,
     extraTgt = 0,
     extraOnceCur = 0,
@@ -391,7 +399,7 @@ function render() {
           ? dialogText(dTgt)
           : fmt(dTgt) + " руб./мес.";
       const tr = document.createElement("tr");
-          tr.dataset.extraService = key;
+      tr.dataset.extraService = key;
       const first = document.createElement("td");
       const quantityInput = (column) => {
         const input = document.createElement("input");
@@ -450,8 +458,6 @@ function render() {
       const oncePaymentInput = (column) => {
         const wrapper = document.createElement("div");
         wrapper.className = "number-once-control";
-        const label = document.createElement("label");
-        label.textContent = "Количество:";
         const input = document.createElement("input");
         input.className = "qty number-new-qty";
         input.type = "text";
@@ -476,8 +482,7 @@ function render() {
         const onceAmount = round2(t.once * newQty * (1 - oncePct / 100));
         const summary = document.createElement("span");
         summary.textContent = `${fmt(onceAmount)} руб. разово`;
-        label.append(" ", input);
-        wrapper.append(label, summary);
+        wrapper.append(input, summary);
         return wrapper;
       };
       tr.appendChild(first);
@@ -495,14 +500,13 @@ function render() {
           ? discountCell("x" + key + "c", false)
           : (() => {
               const td = document.createElement("td");
-              const monthly = document.createElement("span");
-              monthly.textContent = "Ежемес. ";
+              td.className = "number-discount-cell";
               const monthlyInput = discountCell("x" + key + "c", false).firstChild;
-              td.append(monthly, monthlyInput, document.createElement("br"));
-              const once = document.createElement("span");
-              once.textContent = "Разово ";
               const onceInput = discountCell("x" + key + "-once-c", false).firstChild;
-              td.append(once, onceInput);
+              td.append(
+                numberDiscountControl("Ежемес.", monthlyInput),
+                numberDiscountControl("Разово", onceInput),
+              );
               return td;
             })(),
       );
@@ -520,14 +524,13 @@ function render() {
           ? discountCell("x" + key + "t", false)
           : (() => {
               const td = document.createElement("td");
-              const monthly = document.createElement("span");
-              monthly.textContent = "Ежемес. ";
+              td.className = "number-discount-cell";
               const monthlyInput = discountCell("x" + key + "t", false).firstChild;
-              td.append(monthly, monthlyInput, document.createElement("br"));
-              const once = document.createElement("span");
-              once.textContent = "Разово ";
               const onceInput = discountCell("x" + key + "-once-t", false).firstChild;
-              td.append(once, onceInput);
+              td.append(
+                numberDiscountControl("Ежемес.", monthlyInput),
+                numberDiscountControl("Разово", onceInput),
+              );
               return td;
             })(),
       );

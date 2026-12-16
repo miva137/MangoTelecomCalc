@@ -104,7 +104,13 @@ const CALL_TRACKING_SESSION_PRICES = {
 };
 const callTrackingProviderState = { current: CALL_TRACKING_PROVIDERS[0], target: CALL_TRACKING_PROVIDERS[0] };
 const callTrackingSessionState = { current: 5, target: 5 };
-const isCallTrackingProvider = (r) => r.parameter === CALL_TRACKING_PROVIDER_PARAM;
+const callTrackingProviderForRow = (r) =>
+  CALL_TRACKING_PROVIDERS.find(
+    (provider) => r.parameter === `Коллтрекинг «${provider}»`,
+  ) ?? null;
+const isCallTrackingProvider = (r) =>
+  r.parameter === CALL_TRACKING_PROVIDER_PARAM ||
+  Boolean(callTrackingProviderForRow(r));
 const isCallTrackingSession = (r) => r.parameter === CALL_TRACKING_SESSION_PARAM;
 function storageIncluded(tariff) {
   return VATS2_STORAGE_INCLUDED[tariff] ?? 0.05;
@@ -183,7 +189,8 @@ function rowValue(r, tariff, column = "current") {
     return fmt(lines * 80) + " руб./мес.";
   }
   if (isCallTrackingProvider(r)) {
-    const provider = callTrackingProviderState[column];
+    const provider =
+      callTrackingProviderForRow(r) ?? callTrackingProviderState[column];
     const prices = CALL_TRACKING_PROVIDER_PRICES[provider];
     const useNewValue =
       $("applyPriceIncrease")?.checked &&
@@ -398,13 +405,15 @@ function callTrackingSelect(column, kind) {
   return customSelect(sel);
 }
 
-function callTrackingPriceCell(column, text, kind) {
+function callTrackingPriceCell(column, text, kind, row) {
   const td = document.createElement("td");
   td.classList.add("storage-price-cell");
   const price = document.createElement("div");
   price.className = "storage-price";
   price.textContent = text;
-  td.append(price, callTrackingSelect(column, kind));
+  td.append(price);
+  if (kind === "provider" && callTrackingProviderForRow(row)) return td;
+  td.appendChild(callTrackingSelect(column, kind));
   return td;
 }
 

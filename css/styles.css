@@ -501,16 +501,20 @@ button:hover {
   background: #e8662a;
   border-color: #000;
 }
-.new-number-row td {
-  padding-top: 5px;
-  padding-bottom: 5px;
-  color: #606060;
-  background: #fbfbfb;
-  font-size: 11px;
+.number-discount-cell {
+  min-width: 108px;
 }
-.new-number-row td:first-child {
-  padding-left: 22px;
-  font-style: italic;
+.number-discount-control {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 28px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.number-discount-control + .number-discount-control {
+  margin-top: 5px;
 }
 .number-once-control {
   display: flex;
