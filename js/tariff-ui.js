@@ -733,6 +733,11 @@ function bindSuggest(inputId, listId, rowsFn, onEnter) {
     active = -1,
     multipleMode = false,
     selectedItems = new Set();
+  const resizeInput = () => {
+    if (input.tagName !== "TEXTAREA") return;
+    input.style.height = "auto";
+    input.style.height = `${input.scrollHeight}px`;
+  };
   // Закрывает список подсказок и выходит из режима множественного выбора
   const hide = () => {
     list.classList.remove("open");
@@ -743,11 +748,14 @@ function bindSuggest(inputId, listId, rowsFn, onEnter) {
     hide();
   };
   // Фильтрует по введённому тексту; пустое поле показывает весь список
-  const show = () => {
-    const q = (multipleMode
-      ? input.value.split(";").pop()
-      : input.value
-    ).trim().toLowerCase();
+  const show = (showAll = false) => {
+    resizeInput();
+    const q = showAll === true
+      ? ""
+      : (multipleMode
+          ? input.value.split(";").pop()
+          : input.value
+        ).trim().toLowerCase();
     const source = rowsFn();
     if (!q) {
       items = source;
@@ -786,8 +794,8 @@ function bindSuggest(inputId, listId, rowsFn, onEnter) {
         return;
       }
       multipleMode = false;
-      hide();
       input.focus();
+      show(true);
     };
     toggle.onclick = (e) => {
       e.stopPropagation();
@@ -818,7 +826,10 @@ function bindSuggest(inputId, listId, rowsFn, onEnter) {
           };
           const label = document.createElement("label");
           label.className = "suggest-multi-label";
-          label.append(checkbox, document.createTextNode(r.text));
+          const text = document.createElement("span");
+          text.className = "suggest-multi-text";
+          text.textContent = r.text;
+          label.append(checkbox, text);
           li.append(label);
           li.onmousedown = (e) => e.preventDefault();
           li.onclick = (e) => {
@@ -842,6 +853,7 @@ function bindSuggest(inputId, listId, rowsFn, onEnter) {
   input.onfocus = show;
   input.onclick = show;
   input.onblur = hide;
+  resizeInput();
   // Навигация стрелками, выбор Enter и закрытие Escape
   input.onkeydown = (e) => {
     const lis = list.children;

@@ -202,7 +202,8 @@ label {
   outline-offset: 2px;
 }
 /* Выпадающие списки и поля ввода в едином стиле */
-input.qty {
+input.qty,
+textarea.qty {
   width: 100%;
   padding: 5px 8px;
   font:
@@ -215,9 +216,17 @@ input.qty {
   border-radius: 8px;
   box-sizing: border-box;
 }
+.suggest-input {
+  display: block;
+  field-sizing: content;
+  min-height: 31px;
+  resize: none;
+  overflow: hidden;
+}
 /* Оранжевая рамка у активного поля */
 .csel-btn:focus,
-input.qty:focus {
+input.qty:focus,
+textarea.qty:focus {
   outline: none;
   border-color: var(--orange);
   box-shadow: 0 0 0 3px var(--orange-soft);
@@ -987,7 +996,7 @@ body .once-col {
   cursor: pointer;
 }
 .suggest-multi-actions button {
-  width: auto;
+  width: 100%;
   min-height: 22px;
   margin: 0;
   padding: 0;
@@ -1009,19 +1018,36 @@ body .once-col {
 }
 .suggest-list li:has(.suggest-multi-checkbox) {
   min-height: 34px;
+  height: auto;
   padding: 0;
   display: flex;
   align-items: stretch;
 }
 .suggest-multi-label {
+  min-width: 0;
   width: 100%;
   min-height: 34px;
+  height: auto;
   box-sizing: border-box;
   padding: 8px 12px;
   display: flex;
   align-items: center;
+  margin: 0;
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  white-space: normal;
+  overflow-wrap: anywhere;
   cursor: pointer;
   user-select: none;
+}
+.suggest-multi-text {
+  min-width: 0;
+  flex: 1 1 auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .suggest-list li.active {
   background: var(--orange-soft);
