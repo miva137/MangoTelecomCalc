@@ -312,6 +312,7 @@ function initGovernmentCalculation() {
     $("governmentCalls").value = "";
     $("governmentKcTariff").value = "start";
     $("governmentFeature").value = "";
+    $("governmentFeature")._resizeInput?.();
     $("governmentKcFeature").value = "";
     $("addKc").checked = false;
     update();

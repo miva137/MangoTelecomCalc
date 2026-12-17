@@ -735,9 +735,9 @@ function bindSuggest(inputId, listId, rowsFn, onEnter) {
     selectedItems = new Set();
   const resizeInput = () => {
     if (input.tagName !== "TEXTAREA") return;
-    input.style.height = "auto";
-    input.style.height = `${input.scrollHeight}px`;
+    input.style.height = "";
   };
+  input._resizeInput = resizeInput;
   // Закрывает список подсказок и выходит из режима множественного выбора
   const hide = () => {
     list.classList.remove("open");
@@ -983,12 +983,14 @@ function addFeature(inputId, prod, list, rerender) {
       addFeature(inputId, prod, list, rerender);
     });
     $(inputId).value = "";
+    $(inputId)._resizeInput?.();
     return;
   }
   const text = $(inputId).value.trim().toLowerCase();
   if (prod === "vats" && text === PACKAGE_LABEL.toLowerCase()) {
     packageOn = true;
     $(inputId).value = "";
+    $(inputId)._resizeInput?.();
     rerender();
     return;
   }
@@ -1000,6 +1002,7 @@ function addFeature(inputId, prod, list, rerender) {
   if (extra) {
     if (!extras.includes(extra.key)) extras.push(extra.key);
     $(inputId).value = "";
+    $(inputId)._resizeInput?.();
     rerender();
     return;
   }
@@ -1023,6 +1026,7 @@ function addFeature(inputId, prod, list, rerender) {
     }
     $(inputId).value = "";
   }
+  $(inputId)._resizeInput?.();
   rerender();
 }
 
