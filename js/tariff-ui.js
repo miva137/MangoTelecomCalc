@@ -409,7 +409,7 @@ function render() {
         input.id = "qty-" + key + "-" + column;
         input.setAttribute("aria-label", `Количество: ${item.label}, ${column === "current" ? "текущий" : "новый"} тариф`);
         const source = column === "target" ? targetNumberQtys : qtys;
-        input.value = source[key];
+        input.value = source[key] || "";
         input.oninput = (e) => {
           e.target.value = e.target.value.replace(/\D/g, "");
           source[key] = Math.floor(Number(e.target.value) || 0);
@@ -429,7 +429,7 @@ function render() {
           input.type = "text";
           input.inputMode = "numeric";
           input.id = "qty-" + key;
-          input.value = qtys[key];
+          input.value = qtys[key] || "";
           input.oninput = (e) => {
             e.target.value = e.target.value.replace(/\D/g, "");
             qtys[key] = Math.floor(Number(e.target.value) || 0);
@@ -463,7 +463,7 @@ function render() {
         input.type = "text";
         input.inputMode = "numeric";
         input.id = "new-qty-" + key + "-" + column;
-        input.value = newNumberQtys[column][key];
+        input.value = newNumberQtys[column][key] || "";
         input.setAttribute(
           "aria-label",
           `Количество новых подключений: ${item.label}, ${column === "current" ? "текущий" : "новый"} тариф`,
@@ -733,19 +733,23 @@ function bindSuggest(inputId, listId, rowsFn, onEnter) {
     active = -1,
     multipleMode = false,
     selectedItems = new Set();
-  // Закрывает список подсказок
-  const hide = () => list.classList.remove("open");
+  // Закрывает список подсказок и выходит из режима множественного выбора
+  const hide = () => {
+    list.classList.remove("open");
+    multipleMode = false;
+  };
   const pick = (i) => {
     input.value = items[i].text;
     hide();
   };
   // Фильтрует по введённому тексту; пустое поле показывает весь список
   const show = () => {
-    const q = input.value.trim().toLowerCase();
+    const q = (multipleMode
+      ? input.value.split(";").pop()
+      : input.value
+    ).trim().toLowerCase();
     const source = rowsFn();
-    if (multipleMode) {
-      items = source;
-    } else if (!q) {
+    if (!q) {
       items = source;
     } else {
       items = [];
@@ -773,10 +777,11 @@ function bindSuggest(inputId, listId, rowsFn, onEnter) {
       ? "Готово"
       : "Выбрать несколько";
     toggle.onmousedown = (e) => e.preventDefault();
-    toggle.onclick = () => {
+    const toggleMultipleMode = () => {
       if (!multipleMode) {
         multipleMode = true;
         selectedItems.clear();
+        input.value = "";
         show();
         return;
       }
@@ -784,6 +789,11 @@ function bindSuggest(inputId, listId, rowsFn, onEnter) {
       hide();
       input.focus();
     };
+    toggle.onclick = (e) => {
+      e.stopPropagation();
+      toggleMultipleMode();
+    };
+    actions.onclick = toggleMultipleMode;
     actions.append(toggle);
 
     list.replaceChildren(
@@ -802,10 +812,14 @@ function bindSuggest(inputId, listId, rowsFn, onEnter) {
           checkbox.onchange = () => {
             if (checkbox.checked) selectedItems.add(r.text);
             else selectedItems.delete(r.text);
-            input.value = [...selectedItems].join("; ");
+            const selectedText = [...selectedItems].join("; ");
+            input.value = selectedText ? `${selectedText}; ` : "";
             input.dispatchEvent(new Event("input"));
           };
-          li.append(checkbox, document.createTextNode(r.text));
+          const label = document.createElement("label");
+          label.className = "suggest-multi-label";
+          label.append(checkbox, document.createTextNode(r.text));
+          li.append(label);
           li.onmousedown = (e) => e.preventDefault();
           li.onclick = (e) => {
             if (e.target === checkbox) return;

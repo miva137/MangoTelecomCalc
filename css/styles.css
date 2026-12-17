@@ -980,9 +980,11 @@ body .once-col {
 }
 .suggest-multi-actions {
   position: static;
-  padding: 4px 12px 6px;
+  min-height: 22px;
+  padding: 0 12px;
   background: #fff;
   border-top: 0;
+  cursor: pointer;
 }
 .suggest-multi-actions button {
   width: auto;
@@ -996,6 +998,7 @@ body .once-col {
   line-height: 22px;
   text-decoration: underline;
   cursor: pointer;
+  text-align: left;
 }
 .suggest-multi-actions button:hover {
   color: #8f4824;
@@ -1005,8 +1008,20 @@ body .once-col {
   flex: 0 0 15px;
 }
 .suggest-list li:has(.suggest-multi-checkbox) {
+  min-height: 34px;
+  padding: 0;
+  display: flex;
+  align-items: stretch;
+}
+.suggest-multi-label {
+  width: 100%;
+  min-height: 34px;
+  box-sizing: border-box;
+  padding: 8px 12px;
   display: flex;
   align-items: center;
+  cursor: pointer;
+  user-select: none;
 }
 .suggest-list li.active {
   background: var(--orange-soft);
