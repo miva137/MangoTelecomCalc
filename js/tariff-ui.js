@@ -337,16 +337,20 @@ function render() {
       const targetQty = t ? numberQty(t, "target") : 0;
       const currentNewQty = t ? newNumberQtys.current[key] : 0;
       const targetNewQty = t ? newNumberQtys.target[key] : 0;
+      const monthlyFor = (column) => {
+        if (key !== "sim") return t.monthly;
+        return SIM_TARIFFS.find((tariff) => tariff.id === simTariffs[column])?.monthly ?? 0;
+      };
       const baseCur = isProfile
         ? profilesFor(cur, "current").overQty * profilePrice(cur, "current")
         : isDialog
           ? dialogCost()
-          : t.monthly * currentQty;
+          : monthlyFor("current") * currentQty;
       const baseTgt = isProfile
         ? profilesFor(tgt, "target").overQty * profilePrice(tgt, "target")
         : isDialog
           ? dialogCost()
-          : t.monthly * targetQty;
+          : monthlyFor("target") * targetQty;
       // Надбавка за номера сверх лимита добавляется после скидки
       const surCur =
         isProfile || isDialog
@@ -485,11 +489,29 @@ function render() {
         wrapper.append(input, summary);
         return wrapper;
       };
+      const simTariffSelect = (column) => {
+        const select = document.createElement("select");
+        select.id = `sim-tariff-${column}`;
+        select.setAttribute(
+          "aria-label",
+          `Тариф SIM-карты Манго Мобайл, ${column === "current" ? "текущий" : "новый"} тариф`,
+        );
+        SIM_TARIFFS.forEach((tariff) => {
+          select.add(new Option(tariff.label, tariff.id));
+        });
+        select.value = simTariffs[column];
+        select.onchange = () => {
+          simTariffs[column] = select.value;
+          update();
+        };
+        return customSelect(select);
+      };
       tr.appendChild(first);
       if (!isProfile && !isDialog) {
         const currentCell = textCell(curText);
         currentCell.append(document.createElement("br"), quantityInput("current"));
-        currentCell.append(document.createElement("br"), oncePaymentInput("current"));
+        if (key === "sim") currentCell.append(simTariffSelect("current"));
+        if (t.once) currentCell.append(document.createElement("br"), oncePaymentInput("current"));
         tr.appendChild(currentCell);
       } else {
         tr.appendChild(textCell(curText));
@@ -503,17 +525,16 @@ function render() {
               td.className = "number-discount-cell";
               const monthlyInput = discountCell("x" + key + "c", false).firstChild;
               const onceInput = discountCell("x" + key + "-once-c", false).firstChild;
-              td.append(
-                numberDiscountControl("Ежемес.", monthlyInput),
-                numberDiscountControl("Разово", onceInput),
-              );
+              td.append(numberDiscountControl(key === "sim" ? "" : "Ежемес.", monthlyInput));
+              if (t.once) td.append(numberDiscountControl("Разово", onceInput));
               return td;
             })(),
       );
       if (!isProfile && !isDialog) {
         const targetCell = textCell(tgtText);
         targetCell.append(document.createElement("br"), quantityInput("target"));
-        targetCell.append(document.createElement("br"), oncePaymentInput("target"));
+        if (key === "sim") targetCell.append(simTariffSelect("target"));
+        if (t.once) targetCell.append(document.createElement("br"), oncePaymentInput("target"));
         tr.appendChild(targetCell);
       } else {
         tr.appendChild(textCell(tgtText));
@@ -527,10 +548,8 @@ function render() {
               td.className = "number-discount-cell";
               const monthlyInput = discountCell("x" + key + "t", false).firstChild;
               const onceInput = discountCell("x" + key + "-once-t", false).firstChild;
-              td.append(
-                numberDiscountControl("Ежемес.", monthlyInput),
-                numberDiscountControl("Разово", onceInput),
-              );
+              td.append(numberDiscountControl(key === "sim" ? "" : "Ежемес.", monthlyInput));
+              if (t.once) td.append(numberDiscountControl("Разово", onceInput));
               return td;
             })(),
       );
@@ -1001,6 +1020,10 @@ function addFeature(inputId, prod, list, rerender) {
       : null;
   if (extra) {
     if (!extras.includes(extra.key)) extras.push(extra.key);
+    if (extra.key === "sim") {
+      if (qtys.sim === 0) qtys.sim = 1;
+      if (targetNumberQtys.sim === 0) targetNumberQtys.sim = 1;
+    }
     $(inputId).value = "";
     $(inputId)._resizeInput?.();
     rerender();

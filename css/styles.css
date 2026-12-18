@@ -484,6 +484,10 @@ body:not(.single) .storage-price-cell .csel {
 body:not(.single) .storage-price-cell .csel-btn {
   text-align: center;
 }
+.number-qty + .csel {
+  width: min(180px, 100%);
+  margin: 4px auto 0;
+}
 body.single .wide-select-cell .csel,
 body:not(.single) .wide-select-cell .csel {
   width: min(180px, 100%);
