@@ -1,15 +1,21 @@
 function exportCellText(td, additionalQuantity = 0, showNewQuantity = false) {
   const price = td.querySelector(".storage-price");
-  const quantity = td.querySelector("input.number-qty, input.number-new-qty");
+  const quantity = td.querySelector("input.number-qty");
+  const newQuantity = td.querySelector("input.number-new-qty");
   let text = price ? price.textContent.trim() : td.textContent.trim();
-  if (quantity?.classList.contains("number-new-qty")) {
+  if (newQuantity && !quantity) {
     text = text.replace(/^Количество:/, "Стоимость:");
   }
-  if (!quantity || (!showNewQuantity && quantity.classList.contains("number-new-qty"))) {
+  if (!quantity && (!newQuantity || !showNewQuantity)) {
     return text;
   }
-  const total = Number(quantity.value || 0) + Number(additionalQuantity || 0);
-  return `${text}\nКоличество: ${total}`;
+  const quantities = [];
+  if (quantity) quantities.push(`Текущие номера: ${Number(quantity.value || 0)}`);
+  if (newQuantity || additionalQuantity) {
+    const newTotal = Number(newQuantity?.value || 0) + Number(additionalQuantity || 0);
+    quantities.push(`Новые номера: ${newTotal}`);
+  }
+  return [text, ...quantities].join("\n");
 }
 
 function exportServiceText(td) {
@@ -21,24 +27,56 @@ function exportServiceText(td) {
   return clone.textContent.replace(/\s+/g, " ").trim();
 }
 
+function numberExportText(td, type) {
+  const quantityInput = td.querySelector(
+    type === "current" ? "input.number-qty" : "input.number-new-qty",
+  );
+  if (!quantityInput) return exportCellText(td);
+  const quantity = Number(quantityInput.value || 0);
+  const clone = td.cloneNode(true);
+  clone.querySelectorAll(".number-once-control, input").forEach((node) => node.remove());
+  const monthlyText = clone.textContent.trim();
+  if (type === "current") {
+    return `${monthlyText}\nКоличество: ${quantity}`;
+  }
+  const onceText = td.querySelector(".number-once-control span")?.textContent.trim() || "0 руб. разово";
+  return `${onceText}\nКоличество: ${quantity}`;
+}
+
 function collectExportRows(body, prefix = "") {
-  const rows = [...body.rows];
-  return rows.map((row, rowIndex) => {
-    const newNumberRow =
-      rows[rowIndex + 1]?.classList.contains("new-number-row")
-        ? rows[rowIndex + 1]
-        : null;
-    const additionalQuantity = (columnIndex) =>
-      newNumberRow?.cells[columnIndex]?.querySelector("input.number-new-qty")
-        ?.value || 0;
-    return {
-      service: prefix + exportServiceText(row.cells[0]),
-      current: exportCellText(row.cells[1], additionalQuantity(1)),
-      currentDiscount: row.cells[3].querySelector("input")?.value || "",
-      target: exportCellText(row.cells[4], additionalQuantity(4)),
-      targetDiscount: row.cells[6].querySelector("input")?.value || "",
+  return [...body.rows].flatMap((row) => {
+    const service = prefix + exportServiceText(row.cells[0]);
+    const numberRow = row.cells[1]?.querySelector("input.number-qty");
+    const currentDiscounts = row.cells[3].querySelectorAll("input");
+    const targetDiscounts = row.cells[6].querySelectorAll("input");
+    if (numberRow) {
+      return [
+        {
+          service: `${service} — текущие номера`,
+          current: numberExportText(row.cells[1], "current"),
+          currentDiscount: currentDiscounts[0]?.value || "",
+          target: numberExportText(row.cells[4], "current"),
+          targetDiscount: targetDiscounts[0]?.value || "",
+          difference: exportCellText(row.cells[7]),
+        },
+        {
+          service: `${service} — новые номера`,
+          current: numberExportText(row.cells[1], "new"),
+          currentDiscount: currentDiscounts[1]?.value || "",
+          target: numberExportText(row.cells[4], "new"),
+          targetDiscount: targetDiscounts[1]?.value || "",
+          difference: exportCellText(row.cells[8]),
+        },
+      ];
+    }
+    return [{
+      service,
+      current: exportCellText(row.cells[1]),
+      currentDiscount: currentDiscounts[0]?.value || "",
+      target: exportCellText(row.cells[4]),
+      targetDiscount: targetDiscounts[0]?.value || "",
       difference: exportCellText(row.cells[7]),
-    };
+    }];
   });
 }
 

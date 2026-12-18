@@ -185,6 +185,7 @@ function kcInit() {
   $("kcTarget").selectedIndex = Math.min(1, KC_DATA.tariffs.length - 1);
   kcResetToDefaults();
   $("kcFeature").value = "";
+  $("kcFeature")._resizeInput?.();
   hideKcSuggest();
   renderKc();
 }
@@ -223,6 +224,7 @@ $("kcClearServices").onclick = () => {
   clearKeys(rowDiscount);
   clearKeys(rowInclude, (key) => key.startsWith("k"));
   $("kcFeature").value = "";
+  $("kcFeature")._resizeInput?.();
   renderKc();
 };
 

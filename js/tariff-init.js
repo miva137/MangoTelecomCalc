@@ -20,6 +20,7 @@ function init() {
   profileQtys.current = 0;
   profileQtys.target = 0;
   $("feature").value = "";
+  $("feature")._resizeInput?.();
   hideSuggestions();
   selected = d.rows
     .map((r, i) => i)
@@ -86,6 +87,7 @@ $("clearServices").onclick = () => {
   profileQtys.current = 0;
   profileQtys.target = 0;
   $("feature").value = "";
+  $("feature")._resizeInput?.();
   kcResetToDefaults();
   if (product === "vats") {
     applyDefaultProfile($("current").value, $("target").value);
