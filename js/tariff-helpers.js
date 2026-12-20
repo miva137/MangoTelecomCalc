@@ -43,7 +43,7 @@ function kcTotalRow(label, cur, tgt, unit = "руб./мес.") {
 // Собственный выпадающий список: скрытый select хранит значение и шлёт change, видимая кнопка и список рисуются здесь
 function customSelect(sel) {
   const box = document.createElement("div");
-  box.className = "csel";
+  box.className = sel.id.startsWith("sim-tariff-") ? "csel csel-fit" : "csel";
   if (sel.parentNode) sel.parentNode.insertBefore(box, sel);
   const btn = document.createElement("button");
   btn.type = "button";

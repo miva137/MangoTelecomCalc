@@ -488,6 +488,21 @@ body:not(.single) .storage-price-cell .csel-btn {
   width: min(180px, 100%);
   margin: 4px auto 0;
 }
+.csel-fit {
+  width: fit-content;
+  max-width: 100%;
+  margin: 4px auto 0;
+}
+.csel-fit .csel-btn {
+  width: auto;
+  max-width: 100%;
+}
+.csel-fit .csel-list {
+  right: auto;
+  width: max-content;
+  min-width: 100%;
+  max-width: 280px;
+}
 body.single .wide-select-cell .csel,
 body:not(.single) .wide-select-cell .csel {
   width: min(180px, 100%);
@@ -689,6 +704,20 @@ td:nth-child(2) .csel-list,
 td:nth-child(5) .csel-list {
   width: 100%;
   max-width: 100%;
+}
+table td .csel.csel-fit,
+table td .csel.csel-fit .csel-btn {
+  display: inline-block;
+  width: fit-content !important;
+  max-width: 100%;
+}
+table td .csel.csel-fit {
+  margin: 4px auto 0;
+}
+table td .csel.csel-fit .csel-list {
+  width: max-content;
+  min-width: 100%;
+  max-width: 280px;
 }
 .storage-price-cell .csel:has(#storage-start),
 .storage-price-cell .csel:has(#storage-growth),

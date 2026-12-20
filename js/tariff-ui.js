@@ -743,6 +743,29 @@ function render() {
   $("foot").replaceChildren(...footerRows);
 }
 
+// Возвращает варианты текста для русской и латинской раскладок клавиатуры.
+function keyboardLayoutVariants(text) {
+  const enToRu = {
+    q: "й", w: "ц", e: "у", r: "к", t: "е", y: "н", u: "г", i: "ш", o: "щ", p: "з",
+    "[": "х", "]": "ъ", a: "ф", s: "ы", d: "в", f: "а", g: "п", h: "р", j: "о", k: "л", l: "д",
+    ";": "ж", "'": "э", z: "я", x: "ч", c: "с", v: "м", b: "и", n: "т", m: "ь", ",": "б", ".": "ю", "/": ".",
+  };
+  const ruToEn = {
+    й: "q", ц: "w", у: "e", к: "r", е: "t", н: "y", г: "u", ш: "i", щ: "o", з: "p",
+    х: "[", ъ: "]", ф: "a", ы: "s", в: "d", а: "f", п: "g", р: "h", о: "j", л: "k", д: "l",
+    ж: ";", э: "'", я: "z", ч: "x", с: "c", м: "v", и: "b", т: "n", ь: "m", б: ",", ю: ".", ё: "`",
+  };
+  const lower = text.trim().toLowerCase();
+  const ruVariant = lower.replace(/[a-z\[\];',.\/]/g, (char) => enToRu[char] ?? char);
+  const enVariant = lower.replace(/[йцукенгшщзхъфывапролджэячсмитьбюё]/g, (char) => ruToEn[char] ?? char);
+  return new Set([lower, ruVariant, enVariant]);
+}
+
+function textMatchesLayout(text, query) {
+  const textVariants = keyboardLayoutVariants(text);
+  return [...keyboardLayoutVariants(query)].some((variant) => textVariants.has(variant));
+}
+
 // Подключает выпадающий список подсказок к полю ввода.
 // Поддерживает одиночный выбор и режим множественного выбора с галочками.
 function bindSuggest(inputId, listId, rowsFn, onEnter) {
@@ -786,7 +809,8 @@ function bindSuggest(inputId, listId, rowsFn, onEnter) {
         if (row.heading) {
           heading = row;
           headingAdded = false;
-        } else if (row.text.toLowerCase().includes(q)) {
+        } else if ([...keyboardLayoutVariants(row.text)].some((variant) =>
+          [...keyboardLayoutVariants(q)].some((queryVariant) => variant.includes(queryVariant)))) {
           if (heading && !headingAdded) {
             items.push(heading);
             headingAdded = true;
@@ -828,6 +852,7 @@ function bindSuggest(inputId, listId, rowsFn, onEnter) {
       ...items.map((r, i) => {
         const li = document.createElement("li");
         li.classList.toggle("suggest-heading", Boolean(r.heading));
+        if (!r.heading) li.dataset.itemIndex = String(i);
         if (r.heading) {
           li.textContent = r.text;
           li.setAttribute("aria-disabled", "true");
@@ -857,6 +882,7 @@ function bindSuggest(inputId, listId, rowsFn, onEnter) {
             checkbox.dispatchEvent(new Event("change"));
           };
         } else {
+          li.dataset.itemIndex = String(i);
           li.textContent = r.text;
           li.onmousedown = (e) => {
             e.preventDefault();
@@ -878,7 +904,10 @@ function bindSuggest(inputId, listId, rowsFn, onEnter) {
     const lis = list.children;
     if (e.key === "Enter") {
       e.preventDefault();
-      if (list.classList.contains("open") && active >= 0) pick(active);
+      if (list.classList.contains("open") && active >= 0) {
+        const itemIndex = lis[active]?.dataset.itemIndex;
+        if (itemIndex !== undefined) pick(Number(itemIndex));
+      }
       onEnter();
       return;
     }
@@ -887,7 +916,7 @@ function bindSuggest(inputId, listId, rowsFn, onEnter) {
       e.preventDefault();
       active =
         (active + (e.key === "ArrowDown" ? 1 : -1) + lis.length) % lis.length;
-      while (lis[active]?.classList.contains("suggest-heading")) {
+      while (lis[active] && lis[active].dataset.itemIndex === undefined) {
         active =
           (active + (e.key === "ArrowDown" ? 1 : -1) + lis.length) % lis.length;
       }
@@ -1006,7 +1035,7 @@ function addFeature(inputId, prod, list, rerender) {
     return;
   }
   const text = $(inputId).value.trim().toLowerCase();
-  if (prod === "vats" && text === PACKAGE_LABEL.toLowerCase()) {
+  if (prod === "vats" && textMatchesLayout(PACKAGE_LABEL, text)) {
     packageOn = true;
     $(inputId).value = "";
     $(inputId)._resizeInput?.();
@@ -1016,7 +1045,7 @@ function addFeature(inputId, prod, list, rerender) {
   // Пункт номеров или профиля добавляется в extras, а не в строки DATA
   const extra =
     prod === "vats"
-      ? EXTRA_ITEMS.find((x) => x.text.toLowerCase() === text)
+      ? EXTRA_ITEMS.find((x) => textMatchesLayout(x.text, text))
       : null;
   if (extra) {
     if (!extras.includes(extra.key)) extras.push(extra.key);
@@ -1030,7 +1059,7 @@ function addFeature(inputId, prod, list, rerender) {
     return;
   }
   const idx = productData(prod).rows.findIndex(
-    (r, i) => i > 0 && r.parameter.toLowerCase() === text,
+    (r, i) => i > 0 && textMatchesLayout(r.parameter, text),
   );
   if (idx < 0) return;
   if (!list.includes(idx)) {
