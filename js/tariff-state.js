@@ -65,7 +65,7 @@ const NUMBER_TYPES = [
   {
     id: "sim",
     label: "SIM-карта Манго Мобайл",
-    once: 0,
+    once: 200,
     monthly: 500,
   },
 ];
