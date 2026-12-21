@@ -2793,12 +2793,12 @@ const VATS_DATA = {
       {
         parameter: "SIP-trunk. Абонентская плата",
         values: {
-          basic: "600 руб./мес.",
-          extended: "600 руб./мес.",
-          maximum: "600 руб./мес.",
-          start: "600 руб./мес.",
-          growth: "600 руб./мес.",
-          perspective: "600 руб./мес.",
+          basic: "550 руб./мес.",
+          extended: "550 руб./мес.",
+          maximum: "550 руб./мес.",
+          start: "550 руб./мес.",
+          growth: "550 руб./мес.",
+          perspective: "550 руб./мес.",
           virtual_number: "—",
           initial: "—",
           classic: "—",
