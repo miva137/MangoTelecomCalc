@@ -405,6 +405,7 @@ function render() {
       const tr = document.createElement("tr");
       tr.dataset.extraService = key;
       const first = document.createElement("td");
+      // Текущие количества читаются отдельно для левой и правой стороны расчёта.
       const quantityInput = (column) => {
         const input = document.createElement("input");
         input.className = "qty number-qty";
@@ -464,6 +465,7 @@ function render() {
         limitNote.textContent = `сверх лимита ${fmt(t.monthly + fee)} руб./мес. за номер`;
         first.append(document.createElement("br"), limitNote);
       }
+      // Новые подключения и разовая стоимость хранятся отдельно для каждой стороны.
       const oncePaymentInput = (column) => {
         const wrapper = document.createElement("div");
         wrapper.className = "number-once-control";

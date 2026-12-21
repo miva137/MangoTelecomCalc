@@ -37,6 +37,7 @@ function exportServiceText(td) {
   return clone.textContent.replace(/\s+/g, " ").trim();
 }
 
+// Экспорт номера разделяет ежемесячную часть и разовую стоимость новых подключений.
 function numberExportText(td, type) {
   const quantityInput = td.querySelector(
     type === "current" ? "input.number-qty" : "input.number-new-qty",
