@@ -34,13 +34,11 @@ function numberExportText(td, type) {
   );
   if (!quantityInput) return exportCellText(td);
   const quantity = Number(quantityInput.value || 0);
-  const clone = td.cloneNode(true);
-  clone.querySelectorAll(".number-once-control, input").forEach((node) => node.remove());
-  const monthlyText = clone.textContent.trim();
   if (type === "current") {
+    const monthlyText = td.querySelector(".number-price-label")?.textContent.trim() || "";
     return `${monthlyText}\nКоличество: ${quantity}`;
   }
-  const onceText = td.querySelector(".number-once-control span")?.textContent.trim() || "0 руб. разово";
+  const onceText = td.querySelector(".number-once-summary")?.textContent.trim() || "0 руб. разово";
   return `${onceText}\nКоличество: ${quantity}`;
 }
 
