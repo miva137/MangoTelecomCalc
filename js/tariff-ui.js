@@ -422,7 +422,12 @@ function render() {
           again.focus();
           again.setSelectionRange(again.value.length, again.value.length);
         };
-        return input;
+        const wrapper = document.createElement("div");
+        wrapper.className = "number-quantity-control";
+        const label = document.createElement("span");
+        label.textContent = "Текущие";
+        wrapper.append(label, input);
+        return wrapper;
       };
       if (isProfile || isDialog) {
         if (isProfile && (cur.startsWith("bundle_") || tgt.startsWith("bundle_"))) {
@@ -484,9 +489,13 @@ function render() {
         const onceKey = "x" + key + "-once-" + (column === "target" ? "t" : "c");
         const oncePct = discPct(onceKey);
         const onceAmount = round2(t.once * newQty * (1 - oncePct / 100));
+        const label = document.createElement("span");
+        label.className = "number-quantity-label";
+        label.textContent = "Новые";
         const summary = document.createElement("span");
+        summary.className = "number-once-summary";
         summary.textContent = `${fmt(onceAmount)} руб. разово`;
-        wrapper.append(input, summary);
+        wrapper.append(label, input, summary);
         return wrapper;
       };
       const simTariffSelect = (column) => {
@@ -508,10 +517,14 @@ function render() {
       };
       tr.appendChild(first);
       if (!isProfile && !isDialog) {
-        const currentCell = textCell(curText);
-        currentCell.append(document.createElement("br"), quantityInput("current"));
+        const currentCell = document.createElement("td");
+        currentCell.className = "number-price-cell";
+        const currentPrice = document.createElement("div");
+        currentPrice.className = "number-price-label";
+        currentPrice.textContent = curText;
+        currentCell.append(currentPrice, quantityInput("current"));
         if (key === "sim") currentCell.append(simTariffSelect("current"));
-        if (t.once) currentCell.append(document.createElement("br"), oncePaymentInput("current"));
+        if (t.once) currentCell.append(oncePaymentInput("current"));
         tr.appendChild(currentCell);
       } else {
         tr.appendChild(textCell(curText));
@@ -525,16 +538,23 @@ function render() {
               td.className = "number-discount-cell";
               const monthlyInput = discountCell("x" + key + "c", false).firstChild;
               const onceInput = discountCell("x" + key + "-once-c", false).firstChild;
-              td.append(numberDiscountControl(key === "sim" ? "" : "Ежемес.", monthlyInput));
-              if (t.once) td.append(numberDiscountControl("Разово", onceInput));
+              const controls = document.createElement("div");
+              controls.className = "number-discount-controls";
+              controls.append(numberDiscountControl("", monthlyInput));
+              if (t.once) controls.append(numberDiscountControl("", onceInput));
+              td.append(controls);
               return td;
             })(),
       );
       if (!isProfile && !isDialog) {
-        const targetCell = textCell(tgtText);
-        targetCell.append(document.createElement("br"), quantityInput("target"));
+        const targetCell = document.createElement("td");
+        targetCell.className = "number-price-cell";
+        const targetPrice = document.createElement("div");
+        targetPrice.className = "number-price-label";
+        targetPrice.textContent = tgtText;
+        targetCell.append(targetPrice, quantityInput("target"));
         if (key === "sim") targetCell.append(simTariffSelect("target"));
-        if (t.once) targetCell.append(document.createElement("br"), oncePaymentInput("target"));
+        if (t.once) targetCell.append(oncePaymentInput("target"));
         tr.appendChild(targetCell);
       } else {
         tr.appendChild(textCell(tgtText));
@@ -548,8 +568,11 @@ function render() {
               td.className = "number-discount-cell";
               const monthlyInput = discountCell("x" + key + "t", false).firstChild;
               const onceInput = discountCell("x" + key + "-once-t", false).firstChild;
-              td.append(numberDiscountControl(key === "sim" ? "" : "Ежемес.", monthlyInput));
-              if (t.once) td.append(numberDiscountControl("Разово", onceInput));
+              const controls = document.createElement("div");
+              controls.className = "number-discount-controls";
+              controls.append(numberDiscountControl("", monthlyInput));
+              if (t.once) controls.append(numberDiscountControl("", onceInput));
+              td.append(controls);
               return td;
             })(),
       );
@@ -709,7 +732,7 @@ function render() {
     const onceTotalRow = document.createElement("tr");
     onceTotalRow.className = "once-total-row";
     [
-      "Итого за первый месяц с разовыми платежами",
+      "Итого с разовыми платежами",
       `${fmt(firstPaymentCur)} руб.`,
       "",
       "",

@@ -16,7 +16,7 @@ body {
     sans-serif;
   margin: 12px auto;
   width: min(1250px, 100%);
-  padding: 0 24px;
+  padding: 0 72px 0 24px;
   box-sizing: border-box;
   background: var(--bg);
   color: var(--text-body);
@@ -118,6 +118,27 @@ h1 {
   padding: 10px 12px;
   margin-bottom: 10px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.07);
+}
+.scroll-to-table-top {
+  position: fixed;
+  right: max(12px, calc((100vw - 1250px) / 2 + 15px));
+  bottom: 18px;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: 50%;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.2);
+}
+.scroll-to-table-top[hidden] {
+  display: none;
+}
+.scroll-to-table-top svg {
+  width: 22px;
+  height: 22px;
 }
 /* Горизонтальная строка полей, переносится на новую строку при нехватке места */
 .row {
@@ -445,6 +466,15 @@ body.government-mode #priceIncreaseToggle {
   }
 }
 @media (max-width: 700px) {
+  body {
+    padding-right: 62px;
+    padding-left: 14px;
+  }
+  .scroll-to-table-top {
+    right: 10px;
+    width: 40px;
+    height: 40px;
+  }
   .government-fields,
   .government-summary {
     grid-template-columns: 1fr;
@@ -459,10 +489,38 @@ body.government-mode #priceIncreaseToggle {
   background: transparent;
 }
 input.number-qty {
-  display: block;
   width: 54px;
-  margin: 4px auto 0;
+  margin: 0;
   padding: 4px 6px;
+  text-align: center;
+}
+.number-price-cell {
+  vertical-align: top;
+}
+.number-price-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+}
+.number-quantity-control,
+.number-once-control {
+  display: grid;
+  grid-template-columns: 58px 54px;
+  align-items: center;
+  gap: 6px;
+  width: 118px;
+  margin: 6px auto 0;
+  text-align: left;
+}
+.number-quantity-label,
+.number-quantity-control > span {
+  font-size: 11px;
+  text-align: right;
+}
+.number-once-summary {
+  grid-column: 1 / -1;
+  margin-top: 1px;
   text-align: center;
 }
 /* Цена и компактный выбор объёма в ячейке облачного хранилища */
@@ -531,6 +589,10 @@ button:hover {
 }
 .number-discount-cell {
   min-width: 108px;
+  vertical-align: top;
+}
+.number-discount-controls {
+  padding-top: 46px;
 }
 .number-discount-control {
   display: flex;
@@ -542,27 +604,19 @@ button:hover {
   white-space: nowrap;
 }
 .number-discount-control + .number-discount-control {
-  margin-top: 5px;
+  margin-top: 6px;
 }
 .number-once-control {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 4px;
   color: #606060;
   font-size: 11px;
   line-height: 1.35;
 }
-.number-once-control label {
-  margin: 0;
-  white-space: nowrap;
-}
 .number-once-control .number-new-qty {
-  width: 38px;
+  width: 54px;
   min-height: 24px;
-  margin-left: 3px;
+  margin: 0;
   padding: 2px 4px;
+  box-sizing: border-box;
   text-align: center;
 }
 .number-once-control span {
@@ -727,10 +781,14 @@ table td .csel.csel-fit .csel-list {
 }
 /* Заголовки колонок таблицы */
 th {
+  position: sticky;
+  top: 0;
+  z-index: 5;
   font-family: Raleway, Arial, sans-serif;
   font-weight: 700;
   color: var(--text-dark);
   background: var(--orange-soft);
+  box-shadow: 0 1px 0 #ececec;
 }
 /* Строки итогов внизу таблицы выровнены по левому краю */
 tfoot td {

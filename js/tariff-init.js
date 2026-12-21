@@ -96,6 +96,24 @@ $("clearServices").onclick = () => {
 };
 
 
+const scrollToTableTopButton = $("scrollToTableTop");
+let activeScrolledTable = null;
+
+function updateScrollToTableTop() {
+  activeScrolledTable = [...document.querySelectorAll("table")].find((table) => {
+    const rect = table.getBoundingClientRect();
+    return rect.height > window.innerHeight && rect.top < 0 && rect.bottom > 0;
+  }) || null;
+  scrollToTableTopButton.hidden = !activeScrolledTable;
+}
+
+scrollToTableTopButton.onclick = () => {
+  activeScrolledTable?.scrollIntoView({ behavior: "smooth", block: "start" });
+};
+window.addEventListener("scroll", updateScrollToTableTop, { passive: true });
+window.addEventListener("resize", updateScrollToTableTop);
+
 init();
 kcInit();
+updateScrollToTableTop();
 
