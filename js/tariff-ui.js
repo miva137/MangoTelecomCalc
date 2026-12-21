@@ -454,10 +454,10 @@ function render() {
         fee &&
         (feeQty(cur, key, "current") || feeQty(tgt, key, "target"))
       ) {
-        first.append(
-          document.createElement("br"),
-          `сверх лимита ${fmt(t.monthly + fee)} руб./мес. за номер`,
-        );
+        const limitNote = document.createElement("span");
+        limitNote.className = "number-limit-warning";
+        limitNote.textContent = `сверх лимита ${fmt(t.monthly + fee)} руб./мес. за номер`;
+        first.append(document.createElement("br"), limitNote);
       }
       const oncePaymentInput = (column) => {
         const wrapper = document.createElement("div");
@@ -701,19 +701,15 @@ function render() {
     monthlyRow.appendChild(td);
   });
 
-  const hasNewNumbers = [
-    ...Object.values(newNumberQtys.current),
-    ...Object.values(newNumberQtys.target),
-  ].some((quantity) => Number(quantity) > 0);
   const footerRows = [monthlyRow];
-  if (!isSingle() && hasNewNumbers) {
+  if (curOnce + extraOnceCur > 0 || tgtOnce + extraOnceTgt > 0) {
     const firstPaymentCur = curSum + curOnce + extraOnceCur;
     const firstPaymentTgt = tgtSum + tgtOnce + extraOnceTgt;
     const firstPaymentDiff = firstPaymentTgt - firstPaymentCur;
     const onceTotalRow = document.createElement("tr");
     onceTotalRow.className = "once-total-row";
     [
-      "Итого с разовыми платежами",
+      "Итого за первый месяц с разовыми платежами",
       `${fmt(firstPaymentCur)} руб.`,
       "",
       "",

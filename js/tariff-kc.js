@@ -148,15 +148,13 @@ function renderKc() {
     mainTotals.tgt + tgtSum + mainTotals.onceTgt + tgtOnce,
     "руб.",
   );
-  const hasNewNumbers = [
-    ...Object.values(newNumberQtys.current),
-    ...Object.values(newNumberQtys.target),
-  ].some((quantity) => Number(quantity) > 0);
   firstPaymentRow.className = "once-total-row";
+  const hasOncePayments =
+    mainTotals.onceCur + curOnce > 0 || mainTotals.onceTgt + tgtOnce > 0;
   $("kcFoot").replaceChildren(
     kcTotalRow("Итого КЦ", curSum, tgtSum),
     combinedMonthlyRow,
-    ...(single || !hasNewNumbers ? [] : [firstPaymentRow]),
+    ...(hasOncePayments ? [firstPaymentRow] : []),
   );
 }
 

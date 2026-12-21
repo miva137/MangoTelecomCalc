@@ -21,6 +21,7 @@ function exportCellText(td, additionalQuantity = 0, showNewQuantity = false) {
 function exportServiceText(td) {
   const clone = td.cloneNode(true);
   clone.querySelectorAll("select, button, ul").forEach((node) => node.remove());
+  clone.querySelectorAll(".number-limit-warning").forEach((node) => node.remove());
   clone.querySelectorAll("input").forEach((input) => {
     input.replaceWith(document.createTextNode(input.value || "0"));
   });
@@ -125,9 +126,7 @@ function buildExportData() {
         ],
   );
   const totalRow = kcOn ? $("kcFoot").rows[1] : $("foot").rows[0];
-  const onceRows = single
-    ? []
-    : [$("foot"), ...(kcOn ? [$("kcFoot")] : [])].flatMap((footer) =>
+  const onceRows = [$("foot"), ...(kcOn ? [$("kcFoot")] : [])].flatMap((footer) =>
         [...footer.rows].filter((row) =>
           row.classList.contains("once-total-row"),
         ),
