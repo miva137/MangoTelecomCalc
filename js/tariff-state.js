@@ -70,6 +70,7 @@ const NUMBER_TYPES = [
   },
 ];
 
+// Тарифы и выбранные параметры ежемесячной оплаты SIM-карты Манго Мобайл.
 const SIM_TARIFFS = [
   { id: "connection", label: "На связи", monthly: 500 },
   { id: "business", label: "По делу", monthly: 970 },

@@ -498,6 +498,7 @@ function render() {
         wrapper.append(label, input, summary);
         return wrapper;
       };
+      // Собирает выпадающий выбор тарифного плана для одной стороны расчёта.
       const simTariffSelect = (column) => {
         const select = document.createElement("select");
         select.id = `sim-tariff-${column}`;

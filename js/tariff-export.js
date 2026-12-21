@@ -2,7 +2,16 @@ function exportCellText(td, additionalQuantity = 0, showNewQuantity = false) {
   const price = td.querySelector(".storage-price");
   const quantity = td.querySelector("input.number-qty");
   const newQuantity = td.querySelector("input.number-new-qty");
+  const option = td.querySelector("select");
   let text = price ? price.textContent.trim() : td.textContent.trim();
+  // Передаём в выгрузку параметры строк SIP-транка и облачного хранилища.
+  if (option?.id.startsWith("sip-trunk-lines-")) {
+    const lines = option.selectedOptions[0]?.textContent.trim() || option.value;
+    text = [text, `Количество линий SIP-транка: ${lines}`].filter(Boolean).join("\n");
+  } else if (option?.id === "storage" || option?.id.startsWith("storage-")) {
+    const volume = option.selectedOptions[0]?.textContent.trim() || option.value;
+    text = [text, `Объем облачного хранилища: ${volume}`].filter(Boolean).join("\n");
+  }
   if (newQuantity && !quantity) {
     text = text.replace(/^Количество:/, "Стоимость:");
   }
