@@ -20,6 +20,17 @@ body {
   box-sizing: border-box;
   background: var(--bg);
   color: var(--text-body);
+  animation: page-enter 240ms ease-out both;
+}
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 /* Заголовок страницы */
 h1 {
@@ -107,6 +118,12 @@ h1 {
   text-align: center;
   text-decoration: none;
 }
+@media (prefers-reduced-motion: reduce) {
+  body,
+  .card {
+    animation: none;
+  }
+}
 .notification-more:hover,
 .notification-more:focus-visible {
   color: var(--orange);
@@ -118,6 +135,27 @@ h1 {
   padding: 10px 12px;
   margin-bottom: 10px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.07);
+  animation: card-enter 280ms ease-out both;
+}
+.card:nth-of-type(2) {
+  animation-delay: 35ms;
+}
+.card:nth-of-type(3) {
+  animation-delay: 70ms;
+}
+@keyframes card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.mode-card {
+  position: relative;
+  z-index: 20;
 }
 .scroll-to-table-top {
   position: fixed;
@@ -289,6 +327,9 @@ textarea.qty:focus {
 .csel.open .csel-btn {
   border-color: var(--orange);
   background-color: #fff;
+}
+.csel.open {
+  z-index: 30;
 }
 .csel-list {
   position: absolute;
@@ -568,6 +609,12 @@ body:not(.single) .wide-select-cell .csel {
 .profile-price-cell input.qty {
   width: min(80px, 100%);
   margin: 3px auto 0;
+  text-align: center;
+}
+.storage-price-cell input.sip-qty {
+  width: 52px;
+  margin: 3px auto 0;
+  padding: 3px 4px;
   text-align: center;
 }
 /* Оранжевые кнопки в стиле Манго Телеком */

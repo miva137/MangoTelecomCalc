@@ -17,6 +17,10 @@ function init() {
   });
   sipTrunkLineState.current = 5;
   sipTrunkLineState.target = 5;
+  SIP_PARAMS.forEach((parameter) => {
+    sipQtys[parameter].current = 1;
+    sipQtys[parameter].target = 1;
+  });
   profileQtys.current = 0;
   profileQtys.target = 0;
   $("feature").value = "";
@@ -84,6 +88,10 @@ $("clearServices").onclick = () => {
   resetNumberQtys();
   sipTrunkLineState.current = 5;
   sipTrunkLineState.target = 5;
+  SIP_PARAMS.forEach((parameter) => {
+    sipQtys[parameter].current = 1;
+    sipQtys[parameter].target = 1;
+  });
   profileQtys.current = 0;
   profileQtys.target = 0;
   $("feature").value = "";

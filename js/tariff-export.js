@@ -2,8 +2,12 @@ function exportCellText(td, additionalQuantity = 0, showNewQuantity = false) {
   const price = td.querySelector(".storage-price");
   const quantity = td.querySelector("input.number-qty");
   const newQuantity = td.querySelector("input.number-new-qty");
+  const sipQuantity = td.querySelector("input.sip-qty");
   const option = td.querySelector("select");
   let text = price ? price.textContent.trim() : td.textContent.trim();
+  if (sipQuantity) {
+    text = `${text}\nКоличество SIP: ${Number(sipQuantity.value || 1)}`;
+  }
   // Передаём в выгрузку параметры строк SIP-транка и облачного хранилища.
   if (option?.id.startsWith("sip-trunk-lines-")) {
     const lines = option.selectedOptions[0]?.textContent.trim() || option.value;

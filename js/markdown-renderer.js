@@ -168,8 +168,10 @@ async function loadDocument() {
     const response = await fetch(config.file, { cache: "no-store" });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     content.innerHTML = renderMarkdown(await response.text());
+    content.classList.add("is-loaded");
   } catch (error) {
     content.innerHTML = '<p class="error">Не удалось загрузить документ. Откройте проект через локальный веб-сервер или GitHub Pages.</p>';
+    content.classList.add("is-loaded");
   }
 }
 

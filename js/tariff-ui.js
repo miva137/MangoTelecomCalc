@@ -232,7 +232,14 @@ function render() {
           ? profilePriceCell("current", curT, cur)
           : isSipTrunkLines(r)
             ? sipTrunkLinesPriceCell("current", curT, cur !== "virtual_number")
-            : isCallTrackingProvider(r)
+            : isSipService(r)
+              ? sipQuantityPriceCell(
+                  r.parameter,
+                  "current",
+                  curT,
+                  !isUnavailable(effectiveRowValue(r, cur, "current")),
+                )
+              : isCallTrackingProvider(r)
               ? callTrackingPriceCell("current", curT, "provider", r)
               : isCallTrackingSession(r)
                 ? callTrackingPriceCell("current", curT, "session")
@@ -247,7 +254,14 @@ function render() {
           ? profilePriceCell("target", tgtT, tgt)
           : isSipTrunkLines(r)
             ? sipTrunkLinesPriceCell("target", tgtT, tgt !== "virtual_number")
-            : isCallTrackingProvider(r)
+            : isSipService(r)
+              ? sipQuantityPriceCell(
+                  r.parameter,
+                  "target",
+                  tgtT,
+                  !isUnavailable(effectiveRowValue(r, tgt, "target")),
+                )
+              : isCallTrackingProvider(r)
               ? callTrackingPriceCell("target", tgtT, "provider", r)
               : isCallTrackingSession(r)
                 ? callTrackingPriceCell("target", tgtT, "session")

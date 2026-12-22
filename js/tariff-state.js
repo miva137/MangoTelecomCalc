@@ -162,6 +162,14 @@ const isVersionedIntegration = (parameter) =>
 const integrationVersionKey = (parameter, column) => `${parameter}:${column}`;
 const integrationVersions = {};
 const profileQtys = { current: 0, target: 0 };
+const SIP_PARAMS = ["Пассивный SIP", "Активный SIP"];
+const isSipService = (row) => SIP_PARAMS.includes(row.parameter);
+const sipQtys = Object.fromEntries(
+  SIP_PARAMS.map((parameter) => [
+    parameter,
+    { current: 1, target: 1 },
+  ]),
+);
 
 // Итоги ВАТС без КЦ (текущий и новый тариф), нужны для блока ВАТС + КЦ
 let mainTotals = { cur: 0, tgt: 0 };

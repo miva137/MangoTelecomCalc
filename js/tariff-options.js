@@ -156,6 +156,12 @@ function rowValue(r, tariff, column = "current") {
   const standardTariff = standardTariffForBundle(tariff);
   const value = effectiveRowValue(r, tariff, column);
   if (value == null) return "—";
+  if (isSipService(r) && !isUnavailable(value)) {
+    const parsed = parseValue(value);
+    if (parsed?.unit === "руб./мес.") {
+      return fmt(parsed.num * (sipQtys[r.parameter]?.[column] || 1)) + " руб./мес.";
+    }
+  }
   if (r.parameter === PROFILE_PARAM) {
     if (tariff.startsWith("bundle_")) return "без ограничений";
     if (!isUnavailable(value)) {
@@ -414,6 +420,34 @@ function callTrackingPriceCell(column, text, kind, row) {
   td.append(price);
   if (kind === "provider" && callTrackingProviderForRow(row)) return td;
   td.appendChild(callTrackingSelect(column, kind));
+  return td;
+}
+
+function sipQuantityPriceCell(parameter, column, text, available) {
+  const td = document.createElement("td");
+  td.classList.add("storage-price-cell");
+  const price = document.createElement("div");
+  price.className = "storage-price";
+  price.textContent = text;
+  td.appendChild(price);
+  if (available) {
+    const input = document.createElement("input");
+    input.className = "qty sip-qty";
+    input.type = "text";
+    input.inputMode = "numeric";
+    input.id = `qty-sip-${SIP_PARAMS.indexOf(parameter)}-${column}`;
+    input.setAttribute("aria-label", `Количество: ${parameter}`);
+    input.value = sipQtys[parameter][column];
+    input.oninput = (event) => {
+      event.target.value = event.target.value.replace(/\D/g, "");
+      sipQtys[parameter][column] = Math.max(1, Math.floor(Number(event.target.value) || 1));
+      update();
+      const again = $(input.id);
+      again.focus();
+      again.setSelectionRange(again.value.length, again.value.length);
+    };
+    td.appendChild(input);
+  }
   return td;
 }
 

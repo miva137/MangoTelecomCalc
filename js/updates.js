@@ -50,8 +50,10 @@ async function loadUpdates() {
     const latest = updatesSection?.[1].match(/^\s*-\s+(.+)$/m);
     if (latest) localStorage.setItem("mangoCalculatorSeenUpdates", latest[1].trim());
     content.innerHTML = renderUpdates(markdown);
+    content.classList.add("is-loaded");
   } catch (error) {
     content.innerHTML = '<p class="error">Не удалось загрузить историю обновлений. Откройте проект через локальный веб-сервер или GitHub Pages.</p>';
+    content.classList.add("is-loaded");
   }
 }
 
