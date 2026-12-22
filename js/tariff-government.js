@@ -217,7 +217,7 @@ function addGovernmentFeature() {
   const input = $("governmentFeature");
   const text = input.value.trim().toLowerCase();
   const match = governmentFeatureRows().find(
-    (row) => !row.heading && row.text.toLowerCase() === text,
+    (row) => !row.heading && textMatchesLayout(row.text, text),
   );
   if (!match) return;
   if (match.extra) {
@@ -242,7 +242,7 @@ function addGovernmentKcFeature() {
   const input = $("governmentKcFeature");
   const text = input.value.trim().toLowerCase();
   const match = governmentKcFeatureRows().find(
-    (row) => row.text.toLowerCase() === text,
+    (row) => textMatchesLayout(row.text, text),
   );
   if (!match) return;
   governmentKcSelected.push(match.idx);

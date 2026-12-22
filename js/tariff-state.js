@@ -19,13 +19,25 @@ const productData = (prod) => (prod === "kc" ? KC_DATA : VATS_DATA);
 let product = "vats";
 let selected = [];
 // Количества дополнительных услуг текущего тарифа; количества КЦ хранятся отдельно
-const qtys = { n499: 0, n495: 0, nMobile: 0, profiles: 0, dialogs: 0 };
+const qtys = {
+  n499: 0,
+  n495: 0,
+  nMobile: 0,
+  sim: 0,
+  profiles: 0,
+  dialogs: 0,
+};
 // Количества номеров отдельно для нового тарифа
-const targetNumberQtys = { n499: 0, n495: 0, nMobile: 0 };
+const targetNumberQtys = {
+  n499: 0,
+  n495: 0,
+  nMobile: 0,
+  sim: 0,
+};
 // Новые подключения внутри общего количества; только они имеют разовый платёж
 const newNumberQtys = {
-  current: { n499: 0, n495: 0, nMobile: 0 },
-  target: { n499: 0, n495: 0, nMobile: 0 },
+  current: { ...targetNumberQtys },
+  target: { ...targetNumberQtys },
 };
 // Добавленные пункты номеров, профилей и диалогов в порядке выбора
 let extras = [];
@@ -50,7 +62,22 @@ const NUMBER_TYPES = [
     once: 950,
     monthly: 200,
   },
+  {
+    id: "sim",
+    label: "SIM-карта Манго Мобайл",
+    once: 200,
+    monthly: 500,
+  },
 ];
+
+// Тарифы и выбранные параметры ежемесячной оплаты SIM-карты Манго Мобайл.
+const SIM_TARIFFS = [
+  { id: "connection", label: "На связи", monthly: 500 },
+  { id: "business", label: "По делу", monthly: 970 },
+  { id: "full", label: "На полную", monthly: 1600 },
+  { id: "unlimited", label: "Без границ", monthly: 2700 },
+];
+const simTariffs = { current: "connection", target: "connection" };
 
 // Лимиты номеров, включённые количества и доплата за номер сверх лимита
 const NUMBER_RULES = {
@@ -85,6 +112,11 @@ const EXTRA_ITEMS = [
     key: "nMobile",
     label: "Виртуальный мобильный номер",
     text: "Виртуальный мобильный номер (950 руб. разово, 200 руб./мес.)",
+  },
+  {
+    key: "sim",
+    label: "SIM-карта Манго Мобайл",
+    text: "SIM-карта Манго Мобайл (тариф выбирается из списка)",
   },
   {
     key: "dialogs",

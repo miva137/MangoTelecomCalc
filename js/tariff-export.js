@@ -2,7 +2,16 @@ function exportCellText(td, additionalQuantity = 0, showNewQuantity = false) {
   const price = td.querySelector(".storage-price");
   const quantity = td.querySelector("input.number-qty");
   const newQuantity = td.querySelector("input.number-new-qty");
+  const option = td.querySelector("select");
   let text = price ? price.textContent.trim() : td.textContent.trim();
+  // Передаём в выгрузку параметры строк SIP-транка и облачного хранилища.
+  if (option?.id.startsWith("sip-trunk-lines-")) {
+    const lines = option.selectedOptions[0]?.textContent.trim() || option.value;
+    text = [text, `Количество линий SIP-транка: ${lines}`].filter(Boolean).join("\n");
+  } else if (option?.id === "storage" || option?.id.startsWith("storage-")) {
+    const volume = option.selectedOptions[0]?.textContent.trim() || option.value;
+    text = [text, `Объем облачного хранилища: ${volume}`].filter(Boolean).join("\n");
+  }
   if (newQuantity && !quantity) {
     text = text.replace(/^Количество:/, "Стоимость:");
   }
@@ -21,25 +30,31 @@ function exportCellText(td, additionalQuantity = 0, showNewQuantity = false) {
 function exportServiceText(td) {
   const clone = td.cloneNode(true);
   clone.querySelectorAll("select, button, ul").forEach((node) => node.remove());
+  clone.querySelectorAll(".number-limit-warning").forEach((node) => node.remove());
   clone.querySelectorAll("input").forEach((input) => {
     input.replaceWith(document.createTextNode(input.value || "0"));
   });
   return clone.textContent.replace(/\s+/g, " ").trim();
 }
 
+// Экспорт номера разделяет ежемесячную часть и разовую стоимость новых подключений.
 function numberExportText(td, type) {
   const quantityInput = td.querySelector(
     type === "current" ? "input.number-qty" : "input.number-new-qty",
   );
   if (!quantityInput) return exportCellText(td);
   const quantity = Number(quantityInput.value || 0);
-  const clone = td.cloneNode(true);
-  clone.querySelectorAll(".number-once-control, input").forEach((node) => node.remove());
-  const monthlyText = clone.textContent.trim();
   if (type === "current") {
-    return `${monthlyText}\nКоличество: ${quantity}`;
+    const monthlyText = td.querySelector(".number-price-label")?.textContent.trim() || "";
+    const tariffSelect = td.querySelector("select[id^=\"sim-tariff-\"]");
+    const tariffText = tariffSelect
+      ? tariffSelect.selectedOptions[0]?.textContent.trim() || tariffSelect.value
+      : "";
+    return [monthlyText, tariffText ? `Тариф SIM-карты: ${tariffText}` : "", `Количество: ${quantity}`]
+      .filter(Boolean)
+      .join("\n");
   }
-  const onceText = td.querySelector(".number-once-control span")?.textContent.trim() || "0 руб. разово";
+  const onceText = td.querySelector(".number-once-summary")?.textContent.trim() || "0 руб. разово";
   return `${onceText}\nКоличество: ${quantity}`;
 }
 
@@ -125,9 +140,7 @@ function buildExportData() {
         ],
   );
   const totalRow = kcOn ? $("kcFoot").rows[1] : $("foot").rows[0];
-  const onceRows = single
-    ? []
-    : [$("foot"), ...(kcOn ? [$("kcFoot")] : [])].flatMap((footer) =>
+  const onceRows = [$("foot"), ...(kcOn ? [$("kcFoot")] : [])].flatMap((footer) =>
         [...footer.rows].filter((row) =>
           row.classList.contains("once-total-row"),
         ),

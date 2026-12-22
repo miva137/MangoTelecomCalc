@@ -337,16 +337,20 @@ function render() {
       const targetQty = t ? numberQty(t, "target") : 0;
       const currentNewQty = t ? newNumberQtys.current[key] : 0;
       const targetNewQty = t ? newNumberQtys.target[key] : 0;
+      const monthlyFor = (column) => {
+        if (key !== "sim") return t.monthly;
+        return SIM_TARIFFS.find((tariff) => tariff.id === simTariffs[column])?.monthly ?? 0;
+      };
       const baseCur = isProfile
         ? profilesFor(cur, "current").overQty * profilePrice(cur, "current")
         : isDialog
           ? dialogCost()
-          : t.monthly * currentQty;
+          : monthlyFor("current") * currentQty;
       const baseTgt = isProfile
         ? profilesFor(tgt, "target").overQty * profilePrice(tgt, "target")
         : isDialog
           ? dialogCost()
-          : t.monthly * targetQty;
+          : monthlyFor("target") * targetQty;
       // Надбавка за номера сверх лимита добавляется после скидки
       const surCur =
         isProfile || isDialog
@@ -401,6 +405,7 @@ function render() {
       const tr = document.createElement("tr");
       tr.dataset.extraService = key;
       const first = document.createElement("td");
+      // Текущие количества читаются отдельно для левой и правой стороны расчёта.
       const quantityInput = (column) => {
         const input = document.createElement("input");
         input.className = "qty number-qty";
@@ -418,7 +423,12 @@ function render() {
           again.focus();
           again.setSelectionRange(again.value.length, again.value.length);
         };
-        return input;
+        const wrapper = document.createElement("div");
+        wrapper.className = "number-quantity-control";
+        const label = document.createElement("span");
+        label.textContent = "Текущие";
+        wrapper.append(label, input);
+        return wrapper;
       };
       if (isProfile || isDialog) {
         if (isProfile && (cur.startsWith("bundle_") || tgt.startsWith("bundle_"))) {
@@ -450,11 +460,12 @@ function render() {
         fee &&
         (feeQty(cur, key, "current") || feeQty(tgt, key, "target"))
       ) {
-        first.append(
-          document.createElement("br"),
-          `сверх лимита ${fmt(t.monthly + fee)} руб./мес. за номер`,
-        );
+        const limitNote = document.createElement("span");
+        limitNote.className = "number-limit-warning";
+        limitNote.textContent = `сверх лимита ${fmt(t.monthly + fee)} руб./мес. за номер`;
+        first.append(document.createElement("br"), limitNote);
       }
+      // Новые подключения и разовая стоимость хранятся отдельно для каждой стороны.
       const oncePaymentInput = (column) => {
         const wrapper = document.createElement("div");
         wrapper.className = "number-once-control";
@@ -480,16 +491,44 @@ function render() {
         const onceKey = "x" + key + "-once-" + (column === "target" ? "t" : "c");
         const oncePct = discPct(onceKey);
         const onceAmount = round2(t.once * newQty * (1 - oncePct / 100));
+        const label = document.createElement("span");
+        label.className = "number-quantity-label";
+        label.textContent = "Новые";
         const summary = document.createElement("span");
+        summary.className = "number-once-summary";
         summary.textContent = `${fmt(onceAmount)} руб. разово`;
-        wrapper.append(input, summary);
+        wrapper.append(label, input, summary);
         return wrapper;
+      };
+      // Собирает выпадающий выбор тарифного плана для одной стороны расчёта.
+      const simTariffSelect = (column) => {
+        const select = document.createElement("select");
+        select.id = `sim-tariff-${column}`;
+        select.setAttribute(
+          "aria-label",
+          `Тариф SIM-карты Манго Мобайл, ${column === "current" ? "текущий" : "новый"} тариф`,
+        );
+        SIM_TARIFFS.forEach((tariff) => {
+          select.add(new Option(tariff.label, tariff.id));
+        });
+        select.value = simTariffs[column];
+        select.onchange = () => {
+          simTariffs[column] = select.value;
+          update();
+        };
+        return customSelect(select);
       };
       tr.appendChild(first);
       if (!isProfile && !isDialog) {
-        const currentCell = textCell(curText);
-        currentCell.append(document.createElement("br"), quantityInput("current"));
-        currentCell.append(document.createElement("br"), oncePaymentInput("current"));
+        const currentCell = document.createElement("td");
+        currentCell.className = "number-price-cell";
+        const currentPrice = document.createElement("div");
+        currentPrice.className = "number-price-label";
+        currentPrice.textContent = curText;
+        currentCell.append(currentPrice);
+        if (key === "sim") currentCell.append(simTariffSelect("current"));
+        currentCell.append(quantityInput("current"));
+        if (t.once) currentCell.append(oncePaymentInput("current"));
         tr.appendChild(currentCell);
       } else {
         tr.appendChild(textCell(curText));
@@ -503,17 +542,24 @@ function render() {
               td.className = "number-discount-cell";
               const monthlyInput = discountCell("x" + key + "c", false).firstChild;
               const onceInput = discountCell("x" + key + "-once-c", false).firstChild;
-              td.append(
-                numberDiscountControl("Ежемес.", monthlyInput),
-                numberDiscountControl("Разово", onceInput),
-              );
+              const controls = document.createElement("div");
+              controls.className = "number-discount-controls";
+              controls.append(numberDiscountControl("", monthlyInput));
+              if (t.once) controls.append(numberDiscountControl("", onceInput));
+              td.append(controls);
               return td;
             })(),
       );
       if (!isProfile && !isDialog) {
-        const targetCell = textCell(tgtText);
-        targetCell.append(document.createElement("br"), quantityInput("target"));
-        targetCell.append(document.createElement("br"), oncePaymentInput("target"));
+        const targetCell = document.createElement("td");
+        targetCell.className = "number-price-cell";
+        const targetPrice = document.createElement("div");
+        targetPrice.className = "number-price-label";
+        targetPrice.textContent = tgtText;
+        targetCell.append(targetPrice);
+        if (key === "sim") targetCell.append(simTariffSelect("target"));
+        targetCell.append(quantityInput("target"));
+        if (t.once) targetCell.append(oncePaymentInput("target"));
         tr.appendChild(targetCell);
       } else {
         tr.appendChild(textCell(tgtText));
@@ -527,10 +573,11 @@ function render() {
               td.className = "number-discount-cell";
               const monthlyInput = discountCell("x" + key + "t", false).firstChild;
               const onceInput = discountCell("x" + key + "-once-t", false).firstChild;
-              td.append(
-                numberDiscountControl("Ежемес.", monthlyInput),
-                numberDiscountControl("Разово", onceInput),
-              );
+              const controls = document.createElement("div");
+              controls.className = "number-discount-controls";
+              controls.append(numberDiscountControl("", monthlyInput));
+              if (t.once) controls.append(numberDiscountControl("", onceInput));
+              td.append(controls);
               return td;
             })(),
       );
@@ -682,12 +729,8 @@ function render() {
     monthlyRow.appendChild(td);
   });
 
-  const hasNewNumbers = [
-    ...Object.values(newNumberQtys.current),
-    ...Object.values(newNumberQtys.target),
-  ].some((quantity) => Number(quantity) > 0);
   const footerRows = [monthlyRow];
-  if (!isSingle() && hasNewNumbers) {
+  if (curOnce + extraOnceCur > 0 || tgtOnce + extraOnceTgt > 0) {
     const firstPaymentCur = curSum + curOnce + extraOnceCur;
     const firstPaymentTgt = tgtSum + tgtOnce + extraOnceTgt;
     const firstPaymentDiff = firstPaymentTgt - firstPaymentCur;
@@ -722,6 +765,29 @@ function render() {
     onceTgt: tgtOnce + extraOnceTgt,
   };
   $("foot").replaceChildren(...footerRows);
+}
+
+// Возвращает варианты текста для русской и латинской раскладок клавиатуры.
+function keyboardLayoutVariants(text) {
+  const enToRu = {
+    q: "й", w: "ц", e: "у", r: "к", t: "е", y: "н", u: "г", i: "ш", o: "щ", p: "з",
+    "[": "х", "]": "ъ", a: "ф", s: "ы", d: "в", f: "а", g: "п", h: "р", j: "о", k: "л", l: "д",
+    ";": "ж", "'": "э", z: "я", x: "ч", c: "с", v: "м", b: "и", n: "т", m: "ь", ",": "б", ".": "ю", "/": ".",
+  };
+  const ruToEn = {
+    й: "q", ц: "w", у: "e", к: "r", е: "t", н: "y", г: "u", ш: "i", щ: "o", з: "p",
+    х: "[", ъ: "]", ф: "a", ы: "s", в: "d", а: "f", п: "g", р: "h", о: "j", л: "k", д: "l",
+    ж: ";", э: "'", я: "z", ч: "x", с: "c", м: "v", и: "b", т: "n", ь: "m", б: ",", ю: ".", ё: "`",
+  };
+  const lower = text.trim().toLowerCase();
+  const ruVariant = lower.replace(/[a-z\[\];',.\/]/g, (char) => enToRu[char] ?? char);
+  const enVariant = lower.replace(/[йцукенгшщзхъфывапролджэячсмитьбюё]/g, (char) => ruToEn[char] ?? char);
+  return new Set([lower, ruVariant, enVariant]);
+}
+
+function textMatchesLayout(text, query) {
+  const textVariants = keyboardLayoutVariants(text);
+  return [...keyboardLayoutVariants(query)].some((variant) => textVariants.has(variant));
 }
 
 // Подключает выпадающий список подсказок к полю ввода.
@@ -767,7 +833,8 @@ function bindSuggest(inputId, listId, rowsFn, onEnter) {
         if (row.heading) {
           heading = row;
           headingAdded = false;
-        } else if (row.text.toLowerCase().includes(q)) {
+        } else if ([...keyboardLayoutVariants(row.text)].some((variant) =>
+          [...keyboardLayoutVariants(q)].some((queryVariant) => variant.includes(queryVariant)))) {
           if (heading && !headingAdded) {
             items.push(heading);
             headingAdded = true;
@@ -809,6 +876,7 @@ function bindSuggest(inputId, listId, rowsFn, onEnter) {
       ...items.map((r, i) => {
         const li = document.createElement("li");
         li.classList.toggle("suggest-heading", Boolean(r.heading));
+        if (!r.heading) li.dataset.itemIndex = String(i);
         if (r.heading) {
           li.textContent = r.text;
           li.setAttribute("aria-disabled", "true");
@@ -838,6 +906,7 @@ function bindSuggest(inputId, listId, rowsFn, onEnter) {
             checkbox.dispatchEvent(new Event("change"));
           };
         } else {
+          li.dataset.itemIndex = String(i);
           li.textContent = r.text;
           li.onmousedown = (e) => {
             e.preventDefault();
@@ -859,7 +928,10 @@ function bindSuggest(inputId, listId, rowsFn, onEnter) {
     const lis = list.children;
     if (e.key === "Enter") {
       e.preventDefault();
-      if (list.classList.contains("open") && active >= 0) pick(active);
+      if (list.classList.contains("open") && active >= 0) {
+        const itemIndex = lis[active]?.dataset.itemIndex;
+        if (itemIndex !== undefined) pick(Number(itemIndex));
+      }
       onEnter();
       return;
     }
@@ -868,7 +940,7 @@ function bindSuggest(inputId, listId, rowsFn, onEnter) {
       e.preventDefault();
       active =
         (active + (e.key === "ArrowDown" ? 1 : -1) + lis.length) % lis.length;
-      while (lis[active]?.classList.contains("suggest-heading")) {
+      while (lis[active] && lis[active].dataset.itemIndex === undefined) {
         active =
           (active + (e.key === "ArrowDown" ? 1 : -1) + lis.length) % lis.length;
       }
@@ -987,7 +1059,7 @@ function addFeature(inputId, prod, list, rerender) {
     return;
   }
   const text = $(inputId).value.trim().toLowerCase();
-  if (prod === "vats" && text === PACKAGE_LABEL.toLowerCase()) {
+  if (prod === "vats" && textMatchesLayout(PACKAGE_LABEL, text)) {
     packageOn = true;
     $(inputId).value = "";
     $(inputId)._resizeInput?.();
@@ -997,17 +1069,21 @@ function addFeature(inputId, prod, list, rerender) {
   // Пункт номеров или профиля добавляется в extras, а не в строки DATA
   const extra =
     prod === "vats"
-      ? EXTRA_ITEMS.find((x) => x.text.toLowerCase() === text)
+      ? EXTRA_ITEMS.find((x) => textMatchesLayout(x.text, text))
       : null;
   if (extra) {
     if (!extras.includes(extra.key)) extras.push(extra.key);
+    if (extra.key === "sim") {
+      if (qtys.sim === 0) qtys.sim = 1;
+      if (targetNumberQtys.sim === 0) targetNumberQtys.sim = 1;
+    }
     $(inputId).value = "";
     $(inputId)._resizeInput?.();
     rerender();
     return;
   }
   const idx = productData(prod).rows.findIndex(
-    (r, i) => i > 0 && r.parameter.toLowerCase() === text,
+    (r, i) => i > 0 && textMatchesLayout(r.parameter, text),
   );
   if (idx < 0) return;
   if (!list.includes(idx)) {

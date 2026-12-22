@@ -2,6 +2,7 @@
 
 const documentConfigs = {
   usage: { file: "doc/USAGE.md", title: "Инструкция по использованию" },
+  technical: { file: "doc/TECHNICAL.md", title: "Техническая документация" },
 };
 
 function escapeHtml(value) {
@@ -28,6 +29,7 @@ function renderMarkdown(markdown) {
   let listType = null;
   let inCodeBlock = false;
   let codeLines = [];
+  let tableRows = [];
 
   const closeParagraph = () => {
     if (paragraph.length) {
@@ -43,9 +45,43 @@ function renderMarkdown(markdown) {
     }
   };
 
+  const closeTable = () => {
+    if (!tableRows.length) return;
+
+    const header = tableRows[0];
+    const body = tableRows.slice(1);
+    output.push('<table>');
+    output.push('<thead><tr>' + header.map((cell) => `<th>${renderInline(cell)}</th>`).join("") + '</tr></thead>');
+
+    if (body.length) {
+      output.push('<tbody>' + body.map((row) =>
+        '<tr>' + row.map((cell) => `<td>${renderInline(cell)}</td>`).join("") + '</tr>'
+      ).join("") + '</tbody>');
+    }
+
+    output.push('</table>');
+    tableRows = [];
+  };
+
   const closeBlock = () => {
     closeParagraph();
     closeList();
+    closeTable();
+  };
+
+  const parseTableRow = (line) => {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith('|') && !trimmed.includes('|')) return null;
+
+    return trimmed
+      .replace(/^\||\|$/g, '')
+      .split('|')
+      .map((cell) => cell.trim());
+  };
+
+  const isTableSeparator = (line) => {
+    const cells = parseTableRow(line);
+    return Boolean(cells && cells.length && cells.every((cell) => /^:?-{3,}:?$/.test(cell)));
   };
 
   for (const line of lines) {
@@ -70,6 +106,22 @@ function renderMarkdown(markdown) {
       closeBlock();
       continue;
     }
+
+    const tableRow = parseTableRow(line);
+    if (tableRow) {
+      if (!tableRows.length) {
+        closeParagraph();
+        closeList();
+        tableRows.push(tableRow);
+      } else if (isTableSeparator(line) && tableRows.length === 1) {
+        // The separator belongs to Markdown table syntax, not table data.
+      } else {
+        tableRows.push(tableRow);
+      }
+      continue;
+    }
+
+    closeTable();
 
     const heading = line.match(/^(#{1,6})\s+(.+)$/);
     if (heading) {
