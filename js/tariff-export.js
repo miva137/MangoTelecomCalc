@@ -75,24 +75,48 @@ function collectExportRows(body, prefix = "") {
     const currentDiscounts = row.cells[3].querySelectorAll("input");
     const targetDiscounts = row.cells[6].querySelectorAll("input");
     if (numberRow) {
-      return [
-        {
-          service: `${service} — текущие номера`,
-          current: numberExportText(row.cells[1], "current"),
-          currentDiscount: currentDiscounts[0]?.value || "",
-          target: numberExportText(row.cells[4], "current"),
-          targetDiscount: targetDiscounts[0]?.value || "",
-          difference: exportCellText(row.cells[7]),
-        },
-        {
-          service: `${service} — новые номера`,
-          current: numberExportText(row.cells[1], "new"),
-          currentDiscount: currentDiscounts[1]?.value || "",
-          target: numberExportText(row.cells[4], "new"),
-          targetDiscount: targetDiscounts[1]?.value || "",
-          difference: exportCellText(row.cells[8]),
-        },
-      ];
+      const isDialog = row.dataset.extraService === "dialogs";
+      const currentRow = {
+        service: `${service} — ${isDialog ? "текущие каналы" : "текущие номера"}`,
+        current: isDialog
+          ? row.cells[1].querySelector(".number-price-label")?.textContent.trim() || ""
+          : numberExportText(row.cells[1], "current"),
+        currentDiscount: currentDiscounts[0]?.value || "",
+        target: isDialog
+          ? row.cells[4].querySelector(".number-price-label")?.textContent.trim() || ""
+          : numberExportText(row.cells[4], "current"),
+        targetDiscount: targetDiscounts[0]?.value || "",
+        difference: exportCellText(row.cells[7]),
+      };
+      const result = [currentRow];
+      const currentQuantity = Number(
+        row.cells[1].querySelector("input.number-qty")?.value || 0,
+      );
+      const targetQuantity = Number(
+        row.cells[4].querySelector("input.number-qty")?.value || 0,
+      );
+      const hasNewDialogChannels = isDialog && targetQuantity > currentQuantity;
+      if (isDialog && !hasNewDialogChannels) return result;
+      const newDialogQuantity = targetQuantity - currentQuantity;
+      const targetDiscount = Number(targetDiscounts[0]?.value || 0);
+      const newDialogAmount = round2(
+        newDialogQuantity * DIALOG_CHANNEL * (1 - targetDiscount / 100),
+      );
+      result.push({
+        service: `${service} — ${isDialog ? "новые каналы" : "новые номера"}`,
+        current: isDialog
+          ? `0 руб./мес.\nКоличество: 0`
+          : numberExportText(row.cells[1], "new"),
+        currentDiscount: isDialog ? "" : currentDiscounts[1]?.value || "",
+        target: isDialog
+          ? `${fmt(newDialogAmount)} руб./мес.\nКоличество: ${newDialogQuantity}`
+          : numberExportText(row.cells[4], "new"),
+        targetDiscount: isDialog
+          ? targetDiscounts[0]?.value || ""
+          : targetDiscounts[1]?.value || "",
+        difference: exportCellText(row.cells[8]),
+      });
+      return result;
     }
     return [{
       service,
