@@ -1,6 +1,8 @@
-// Разбирает строку вида «1 600 руб./мес.» в число и единицу измерения; null, если формат не распознан
+// Разбирает сумму в число и единицу, игнорируя пояснение после цены в скобках
 function parseValue(text) {
-  const m = /^(\d[\d\s]*(?:[.,]\d+)?)(?:\s*(.*))?$/.exec(text.trim());
+  const m = /^(\d[\d\s]*(?:[.,]\d+)?)(?:\s*([^()]*?))?(?:\s*\(.*\))?$/.exec(
+    text.trim(),
+  );
   if (!m) return null;
   let unit = (m[2] || "").trim();
   if (/^руб\.?\/мес\.?$/.test(unit)) unit = "руб./мес.";
@@ -129,21 +131,21 @@ function profilePrice(tariff, column = "current") {
 }
 
 // Стоимость Манго Диалоги в руб./мес. с учётом дополнительных каналов
-function dialogCost() {
-  return DIALOG_BASE + DIALOG_CHANNEL * qtys.dialogs;
+function dialogCost(column = "current") {
+  const source = column === "target" ? targetNumberQtys : qtys;
+  const quantity = Number(source.dialogs) || 0;
+  return DIALOG_BASE + DIALOG_CHANNEL * quantity;
 }
 
-// Текст ячейки Манго Диалоги: сумма с расшифровкой базы и доп. каналов
-function dialogText(amount) {
-  const extra = qtys.dialogs;
+// Текст ячейки Манго Диалоги с расшифровкой доп. каналов
+function dialogText(amount, column = "current") {
+  const source = column === "target" ? targetNumberQtys : qtys;
+  const extra = Number(source.dialogs) || 0;
   return (
     fmt(amount) +
-    " руб./мес. (базовая стоимость " +
-    fmt(DIALOG_BASE) +
-    " руб." +
+    " руб./мес." +
     (extra
-      ? ", доп. каналы: " + extra + " × " + fmt(DIALOG_CHANNEL) + " руб."
-      : "") +
-    ")"
+      ? " (доп. каналы: " + extra + " × " + fmt(DIALOG_CHANNEL) + " руб.)"
+      : "")
   );
 }

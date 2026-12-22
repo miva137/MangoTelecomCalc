@@ -19,7 +19,13 @@ function exportCellText(td, additionalQuantity = 0, showNewQuantity = false) {
     return text;
   }
   const quantities = [];
-  if (quantity) quantities.push(`Текущие номера: ${Number(quantity.value || 0)}`);
+  if (quantity) {
+    const quantityLabel =
+      td.closest("tr")?.dataset.extraService === "dialogs"
+        ? "Доп. каналы"
+        : "Текущие номера";
+    quantities.push(`${quantityLabel}: ${Number(quantity.value || 0)}`);
+  }
   if (newQuantity || additionalQuantity) {
     const newTotal = Number(newQuantity?.value || 0) + Number(additionalQuantity || 0);
     quantities.push(`Новые номера: ${newTotal}`);
