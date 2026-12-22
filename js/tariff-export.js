@@ -524,26 +524,13 @@ $("exportResults").onclick = async () => {
         ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         : "text/csv;charset=utf-8";
     const url = URL.createObjectURL(new Blob([content], { type: mime }));
-    const exportWindow = window.open("", "_blank");
-    const startDownload = () => {
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = fileName;
-      link.click();
-    };
-    if (exportWindow) {
-      exportWindow.opener = null;
-      const document = exportWindow.document;
-      const downloadLink = document.createElement("a");
-      downloadLink.href = url;
-      downloadLink.download = fileName;
-      downloadLink.textContent = `Скачать ${fileName}`;
-      document.title = fileName;
-      document.body.replaceChildren(downloadLink);
-      downloadLink.click();
-    } else {
-      startDownload();
-    }
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = fileName;
+    link.style.display = "none";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   } catch (error) {
     console.error(error);
