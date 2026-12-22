@@ -135,7 +135,12 @@ h1 {
   padding: 10px 12px;
   margin-bottom: 10px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.07);
-  animation: card-enter 280ms ease-out both;
+  animation: card-enter 280ms ease-out backwards;
+}
+.card:has(.suggest-list.open),
+.card:has(.csel.open) {
+  position: relative;
+  z-index: 30;
 }
 .card:nth-of-type(2) {
   animation-delay: 35ms;
