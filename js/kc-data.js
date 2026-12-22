@@ -276,36 +276,6 @@ const KC_DATA = {
         },
       },
       {
-        parameter: "Манго Диалоги (stand alone)",
-        values: {
-          start: "1 000 руб./мес.",
-          optimum: "1 000 руб./мес.",
-          profi: "1 000 руб./мес.",
-          corporation: "1 000 руб./мес.",
-        },
-        newValues: {
-          start: "1 000 руб./мес.",
-          optimum: "1 000 руб./мес.",
-          profi: "1 000 руб./мес.",
-          corporation: "1 000 руб./мес.",
-        },
-      },
-      {
-        parameter: "Манго Диалоги (Первый)",
-        values: {
-          start: "1 000 руб./мес.",
-          optimum: "1 000 руб./мес.",
-          profi: "1 000 руб./мес.",
-          corporation: "1 000 руб./мес.",
-        },
-        newValues: {
-          start: "2 000 руб./мес.",
-          optimum: "2 000 руб./мес.",
-          profi: "2 000 руб./мес.",
-          corporation: "2 000 руб./мес.",
-        },
-      },
-      {
         parameter: "Манго Диалоги «Личные каналы» (Telegram)",
         values: {
           start: "3 500 руб./мес.",

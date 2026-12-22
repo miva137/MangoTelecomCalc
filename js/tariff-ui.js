@@ -331,8 +331,8 @@ function render() {
       const t = NUMBER_TYPES.find((x) => x.id === key);
       const isProfile = key === "profiles";
       const isDialog = key === "dialogs";
-      const kC = 1 - discPct("x" + key + "c") / 100;
-      const kT = 1 - discPct("x" + key + "t") / 100;
+      const kC = 1 - (Number(discPct("x" + key + "c")) || 0) / 100;
+      const kT = 1 - (Number(discPct("x" + key + "t")) || 0) / 100;
       const currentQty = t ? numberQty(t, "current") : 0;
       const targetQty = t ? numberQty(t, "target") : 0;
       const currentNewQty = t ? newNumberQtys.current[key] : 0;
@@ -344,12 +344,12 @@ function render() {
       const baseCur = isProfile
         ? profilesFor(cur, "current").overQty * profilePrice(cur, "current")
         : isDialog
-          ? dialogCost()
+          ? dialogCost("current")
           : monthlyFor("current") * currentQty;
       const baseTgt = isProfile
         ? profilesFor(tgt, "target").overQty * profilePrice(tgt, "target")
         : isDialog
-          ? dialogCost()
+          ? dialogCost("target")
           : monthlyFor("target") * targetQty;
       // Надбавка за номера сверх лимита добавляется после скидки
       const surCur =
@@ -393,14 +393,14 @@ function render() {
           ? "без ограничений"
           : fmt(dCur) + " руб./мес."
         : isDialog
-          ? dialogText(dCur)
+          ? dialogText(dCur, "current")
           : fmt(dCur) + " руб./мес.";
       const tgtText = isProfile
         ? tgt.startsWith("bundle_")
           ? "без ограничений"
           : fmt(dTgt) + " руб./мес."
         : isDialog
-          ? dialogText(dTgt)
+          ? dialogText(dTgt, "target")
           : fmt(dTgt) + " руб./мес.";
       const tr = document.createElement("tr");
       tr.dataset.extraService = key;
@@ -426,11 +426,11 @@ function render() {
         const wrapper = document.createElement("div");
         wrapper.className = "number-quantity-control";
         const label = document.createElement("span");
-        label.textContent = "Текущие";
+        label.textContent = isDialog ? "Доп. каналы" : "Текущие";
         wrapper.append(label, input);
         return wrapper;
       };
-      if (isProfile || isDialog) {
+      if (isProfile) {
         if (isProfile && (cur.startsWith("bundle_") || tgt.startsWith("bundle_"))) {
           first.textContent = item.label;
         } else {
@@ -448,7 +448,7 @@ function render() {
             again.focus();
             again.setSelectionRange(again.value.length, again.value.length);
           };
-          first.append(item.label + (isDialog ? " и доп. каналы: " : " × "), input);
+          first.append(item.label + " × ", input);
         }
       } else {
         first.textContent = item.label;
@@ -519,7 +519,7 @@ function render() {
         return customSelect(select);
       };
       tr.appendChild(first);
-      if (!isProfile && !isDialog) {
+      if (!isProfile) {
         const currentCell = document.createElement("td");
         currentCell.className = "number-price-cell";
         const currentPrice = document.createElement("div");
@@ -528,7 +528,7 @@ function render() {
         currentCell.append(currentPrice);
         if (key === "sim") currentCell.append(simTariffSelect("current"));
         currentCell.append(quantityInput("current"));
-        if (t.once) currentCell.append(oncePaymentInput("current"));
+        if (t?.once) currentCell.append(oncePaymentInput("current"));
         tr.appendChild(currentCell);
       } else {
         tr.appendChild(textCell(curText));
@@ -550,7 +550,7 @@ function render() {
               return td;
             })(),
       );
-      if (!isProfile && !isDialog) {
+      if (!isProfile) {
         const targetCell = document.createElement("td");
         targetCell.className = "number-price-cell";
         const targetPrice = document.createElement("div");
@@ -559,7 +559,7 @@ function render() {
         targetCell.append(targetPrice);
         if (key === "sim") targetCell.append(simTariffSelect("target"));
         targetCell.append(quantityInput("target"));
-        if (t.once) targetCell.append(oncePaymentInput("target"));
+        if (t?.once) targetCell.append(oncePaymentInput("target"));
         tr.appendChild(targetCell);
       } else {
         tr.appendChild(textCell(tgtText));

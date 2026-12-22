@@ -33,6 +33,7 @@ const targetNumberQtys = {
   n495: 0,
   nMobile: 0,
   sim: 0,
+  dialogs: 0,
 };
 // Новые подключения внутри общего количества; только они имеют разовый платёж
 const newNumberQtys = {
@@ -121,7 +122,7 @@ const EXTRA_ITEMS = [
   {
     key: "dialogs",
     label: "Манго Диалоги",
-    text: "Манго Диалоги (1 000 руб./мес., доп. канал 1 000 руб./мес.)",
+    text: "Манго Диалоги",
   },
 ];
 
