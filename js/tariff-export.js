@@ -518,15 +518,15 @@ $("exportResults").onclick = async () => {
       : format === "xlsx"
         ? createXlsx(rows)
         : createCsv(rows);
-    const mime = format === "docx"
-      ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-      : format === "xlsx"
-        ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        : "text/csv;charset=utf-8";
+    const mime = format === "csv"
+      ? "text/csv;charset=utf-8"
+      : "application/octet-stream";
     const url = URL.createObjectURL(new Blob([content], { type: mime }));
     const link = document.createElement("a");
     link.href = url;
     link.download = fileName;
+    link.target = "_self";
+    link.rel = "noopener";
     link.style.display = "none";
     document.body.appendChild(link);
     link.click();
