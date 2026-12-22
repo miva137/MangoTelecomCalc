@@ -46,7 +46,13 @@ function numberExportText(td, type) {
   const quantity = Number(quantityInput.value || 0);
   if (type === "current") {
     const monthlyText = td.querySelector(".number-price-label")?.textContent.trim() || "";
-    return `${monthlyText}\nКоличество: ${quantity}`;
+    const tariffSelect = td.querySelector("select[id^=\"sim-tariff-\"]");
+    const tariffText = tariffSelect
+      ? tariffSelect.selectedOptions[0]?.textContent.trim() || tariffSelect.value
+      : "";
+    return [monthlyText, tariffText ? `Тариф SIM-карты: ${tariffText}` : "", `Количество: ${quantity}`]
+      .filter(Boolean)
+      .join("\n");
   }
   const onceText = td.querySelector(".number-once-summary")?.textContent.trim() || "0 руб. разово";
   return `${onceText}\nКоличество: ${quantity}`;

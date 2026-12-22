@@ -525,8 +525,9 @@ function render() {
         const currentPrice = document.createElement("div");
         currentPrice.className = "number-price-label";
         currentPrice.textContent = curText;
-        currentCell.append(currentPrice, quantityInput("current"));
+        currentCell.append(currentPrice);
         if (key === "sim") currentCell.append(simTariffSelect("current"));
+        currentCell.append(quantityInput("current"));
         if (t.once) currentCell.append(oncePaymentInput("current"));
         tr.appendChild(currentCell);
       } else {
@@ -555,8 +556,9 @@ function render() {
         const targetPrice = document.createElement("div");
         targetPrice.className = "number-price-label";
         targetPrice.textContent = tgtText;
-        targetCell.append(targetPrice, quantityInput("target"));
+        targetCell.append(targetPrice);
         if (key === "sim") targetCell.append(simTariffSelect("target"));
+        targetCell.append(quantityInput("target"));
         if (t.once) targetCell.append(oncePaymentInput("target"));
         tr.appendChild(targetCell);
       } else {
