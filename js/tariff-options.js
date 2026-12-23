@@ -115,16 +115,22 @@ const isCallTrackingSession = (r) => r.parameter === CALL_TRACKING_SESSION_PARAM
 function storageIncluded(tariff) {
   return VATS2_STORAGE_INCLUDED[tariff] ?? 0.05;
 }
+function storagePlansForToggle() {
+  return $("oldPricesToggle")?.checked ? STORAGE_PLANS : NEW_STORAGE_PLANS;
+}
+
 function storageOptions(tariff) {
+  const plans = storagePlansForToggle();
   if (VATS2_STORAGE_INCLUDED[tariff]) {
-    return [0, ...NEW_STORAGE_PLANS.filter((plan) => plan.gb >= 5).map((plan) => plan.gb)];
+    return [0, ...plans.filter((plan) => plan.gb >= 5).map((plan) => plan.gb)];
   }
-  return NEW_STORAGE_PLANS.map((plan) => plan.gb);
+  return plans.map((plan) => plan.gb);
 }
 function storageExtraCost(tariff, gb, column = "target") {
   if (VATS2_STORAGE_INCLUDED[tariff] && gb === 0) return 0;
-  return NEW_STORAGE_PLANS.find((plan) => plan.gb === gb)?.price ??
-    NEW_STORAGE_PLANS.find((plan) => plan.gb === 1).price;
+  const plans = storagePlansForToggle();
+  return plans.find((plan) => plan.gb === gb)?.price ??
+    plans.find((plan) => plan.gb === 1).price;
 }
 function newRowValue(r, tariff) {
   const standardTariff = standardTariffForBundle(tariff);
@@ -135,6 +141,7 @@ function newRowValue(r, tariff) {
 function effectiveRowValue(r, tariff, column = "current", forceNewValue = false) {
   const standardTariff = standardTariffForBundle(tariff);
   const currentValue = r.values[tariff] ?? r.values[standardTariff];
+  if ($("oldPricesToggle")?.checked) return currentValue;
   return newRowValue(r, tariff) ?? currentValue;
 }
 

@@ -49,7 +49,7 @@ function renderKc() {
   $("kcColCur").textContent =
     (single ? "Тариф: " : "Текущий: ") + TARIFF_LABELS[cur];
   $("kcColTgt").textContent =
-    "Новый: " + TARIFF_LABELS[tgt] + " (с повышением цен)";
+    "Новый: " + TARIFF_LABELS[tgt];
   renderKcChips();
   // Таблица КЦ: выбранные функции и суммы КЦ
   const body = $("kcBody");
