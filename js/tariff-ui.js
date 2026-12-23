@@ -143,12 +143,10 @@ function render() {
   const d = productData(product);
   const cur = $("current").value,
     tgt = isSingle() ? cur : $("target").value;
-  const priceIncreaseSuffix = " (с повышением цен)";
   $("colCur").textContent =
-    (isSingle() ? "Тариф: " : "Текущий тариф: ") + TARIFF_LABELS[cur] +
-    (isSingle() ? priceIncreaseSuffix : "");
+    (isSingle() ? "Тариф: " : "Текущий тариф: ") + TARIFF_LABELS[cur];
   $("colTgt").textContent =
-    "Новый тариф: " + TARIFF_LABELS[tgt] + priceIncreaseSuffix;
+    "Новый тариф: " + TARIFF_LABELS[tgt];
 
   // Очищает и заново заполняет таблицу ВАТС
   const body = $("body");
