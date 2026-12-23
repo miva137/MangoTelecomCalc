@@ -85,6 +85,7 @@ $("clearServices").onclick = () => {
   clearKeys(rowDiscount);
   clearKeys(rowInclude);
   clearKeys(qtys);
+  qtys.kcLicense = 0;
   resetNumberQtys();
   sipTrunkLineState.current = 5;
   sipTrunkLineState.target = 5;

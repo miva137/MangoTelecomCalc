@@ -180,7 +180,7 @@ function render() {
     const licenseValue = (value) => {
       const parsed = isKcLicense && parseValue(value);
       return parsed
-        ? fmt(parsed.num * qtys.kcLicense) + " " + parsed.unit
+        ? fmt(parsed.num * (qtys.kcLicense ?? 0)) + " " + parsed.unit
         : value;
     };
     const pctC = discPct(key + "c"),
@@ -213,7 +213,7 @@ function render() {
       input.inputMode = "numeric";
       input.id = "qty-kc-license";
       input.setAttribute("aria-label", "Количество дополнительных лицензий");
-      input.value = qtys.kcLicense;
+      input.value = qtys.kcLicense ?? 0;
       input.oninput = (e) => {
         e.target.value = e.target.value.replace(/\D/g, "");
         qtys.kcLicense = Math.floor(Number(e.target.value) || 0);
