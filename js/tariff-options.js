@@ -117,38 +117,25 @@ function storageIncluded(tariff) {
 }
 function storageOptions(tariff) {
   if (VATS2_STORAGE_INCLUDED[tariff]) {
-    const options = [0];
-    for (let gb = 5; gb <= 100; gb += 5) options.push(gb);
-    return options;
+    return [0, ...NEW_STORAGE_PLANS.filter((plan) => plan.gb >= 5).map((plan) => plan.gb)];
   }
-  return STORAGE_PLANS.map((plan) => plan.gb);
+  return NEW_STORAGE_PLANS.map((plan) => plan.gb);
 }
 function storageExtraCost(tariff, gb, column = "target") {
-  const included = VATS2_STORAGE_INCLUDED[tariff];
-  const useNewPrices =
-    column === "government" ||
-    ($("applyPriceIncrease")?.checked &&
-      (column === "target" || isSingle()));
-  const plans = useNewPrices ? NEW_STORAGE_PLANS : STORAGE_PLANS;
-  if (!included) {
-    return plans.find((plan) => plan.gb === gb)?.price ??
-      (useNewPrices ? 200 : 190);
-  }
-  const extraBlocks = gb / 5;
-  return extraBlocks * (useNewPrices ? 500 : 490);
+  if (VATS2_STORAGE_INCLUDED[tariff] && gb === 0) return 0;
+  return NEW_STORAGE_PLANS.find((plan) => plan.gb === gb)?.price ??
+    NEW_STORAGE_PLANS.find((plan) => plan.gb === 1).price;
 }
-// Возвращает новую цену при включённом тумблере или текущую цену, пока новая не заполнена.
+function newRowValue(r, tariff) {
+  const standardTariff = standardTariffForBundle(tariff);
+  return [r.newValues?.[tariff], r.newValues?.[standardTariff]]
+    .find((value) => typeof value === "string" && value.trim());
+}
+// Возвращает новую цену или текущую цену, пока новая не заполнена.
 function effectiveRowValue(r, tariff, column = "current") {
   const standardTariff = standardTariffForBundle(tariff);
   const currentValue = r.values[tariff] ?? r.values[standardTariff];
-  const useNewValue =
-    $("applyPriceIncrease")?.checked &&
-    (column === "target" || isSingle());
-  if (useNewValue) {
-    const newValue = r.newValues?.[tariff] ?? r.newValues?.[standardTariff];
-    if (typeof newValue === "string" && newValue.trim()) return newValue;
-  }
-  return currentValue;
+  return newRowValue(r, tariff) ?? currentValue;
 }
 
 // Значение строки для тарифа; для хранилища с ценой (руб.) - цена выбранного объёма
@@ -179,12 +166,8 @@ function rowValue(r, tariff, column = "current") {
         ? "extended"
         : integrationVersions[versionKey] ?? "basic";
     if (selectedVersion === "extended") {
-      const useNewValue =
-        $("applyPriceIncrease")?.checked &&
-        (column === "target" || isSingle());
-      const newValue = r.newValues?.[tariff] ?? r.newValues?.[standardTariff];
-      if (useNewValue && typeof newValue === "string" && newValue.trim())
-        return newValue;
+      const newValue = newRowValue(r, tariff);
+      if (newValue !== undefined) return newValue;
       return r.extendedValues?.[tariff] ?? r.extendedValues?.[standardTariff] ?? value;
     }
     return value;
