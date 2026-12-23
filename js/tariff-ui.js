@@ -143,9 +143,7 @@ function render() {
   const d = productData(product);
   const cur = $("current").value,
     tgt = isSingle() ? cur : $("target").value;
-  const priceIncreaseSuffix = $("applyPriceIncrease").checked
-    ? " (с повышением цен)"
-    : "";
+  const priceIncreaseSuffix = " (с повышением цен)";
   $("colCur").textContent =
     (isSingle() ? "Тариф: " : "Текущий тариф: ") + TARIFF_LABELS[cur] +
     (isSingle() ? priceIncreaseSuffix : "");

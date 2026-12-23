@@ -49,8 +49,7 @@ function renderKc() {
   $("kcColCur").textContent =
     (single ? "Тариф: " : "Текущий: ") + TARIFF_LABELS[cur];
   $("kcColTgt").textContent =
-    "Новый: " + TARIFF_LABELS[tgt] +
-    ($("applyPriceIncrease").checked ? " (с повышением цен)" : "");
+    "Новый: " + TARIFF_LABELS[tgt] + " (с повышением цен)";
   renderKcChips();
   // Таблица КЦ: выбранные функции и суммы КЦ
   const body = $("kcBody");
@@ -76,10 +75,10 @@ function renderKc() {
     };
     const curVal = kcCurrentUnavailable
       ? "—"
-      : getAdjustedValue(effectiveRowValue(r, cur, "current"));
+      : getAdjustedValue(effectiveRowValue(r, cur, "current", true));
     const tgtVal = kcTargetUnavailable
       ? "—"
-      : getAdjustedValue(effectiveRowValue(r, tgt, "target"));
+      : getAdjustedValue(effectiveRowValue(r, tgt, "target", true));
     const curT = kcCurrentUnavailable
         ? "—"
         : discountText(curVal, discPct(key + "c")),

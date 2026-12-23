@@ -132,7 +132,7 @@ function newRowValue(r, tariff) {
     .find((value) => typeof value === "string" && value.trim());
 }
 // Возвращает новую цену или текущую цену, пока новая не заполнена.
-function effectiveRowValue(r, tariff, column = "current") {
+function effectiveRowValue(r, tariff, column = "current", forceNewValue = false) {
   const standardTariff = standardTariffForBundle(tariff);
   const currentValue = r.values[tariff] ?? r.values[standardTariff];
   return newRowValue(r, tariff) ?? currentValue;
@@ -181,18 +181,12 @@ function rowValue(r, tariff, column = "current") {
     const provider =
       callTrackingProviderForRow(r) ?? callTrackingProviderState[column];
     const prices = CALL_TRACKING_PROVIDER_PRICES[provider];
-    const useNewValue =
-      $("applyPriceIncrease")?.checked &&
-      (column === "target" || isSingle());
-    return fmt(useNewValue ? prices.new : prices.old) + " руб./мес.";
+    return fmt(prices.new) + " руб./мес.";
   }
   if (isCallTrackingSession(r)) {
     const minutes = callTrackingSessionState[column];
     const prices = CALL_TRACKING_SESSION_PRICES[minutes];
-    const useNewValue =
-      $("applyPriceIncrease")?.checked &&
-      (column === "target" || isSingle());
-    return fmt(useNewValue ? prices.new : prices.old) + " руб./показ";
+    return fmt(prices.new) + " руб./показ";
   }
   if (!isStorage(r)) return value;
   if (!VATS2_STORAGE_INCLUDED[standardTariff] && !/руб/.test(value))
