@@ -131,6 +131,7 @@ function collectExportRows(body, prefix = "") {
 
 function buildExportData() {
   const single = isSingle();
+  const showDiscounts = $("showDiscounts").checked;
   const kcOn = !$("kcCard").hidden;
   const mainCurrent = TARIFF_LABELS[$("current").value];
   const mainTarget = TARIFF_LABELS[$("target").value];
@@ -149,13 +150,13 @@ function buildExportData() {
         ? `ВАТС: ${mainTarget} / КЦ: ${kcTarget}`
         : mainTarget;
   const header = single
-    ? ["Услуга", currentTariff, "Скидка, %"]
+    ? ["Услуга", currentTariff, ...(showDiscounts ? ["Скидка, %"] : [])]
     : [
         "Услуга",
         currentTariff,
-        "Скидка текущего, %",
+        ...(showDiscounts ? ["Скидка текущего, %"] : []),
         targetTariff,
-        "Скидка нового, %",
+        ...(showDiscounts ? ["Скидка нового, %"] : []),
         "Разница",
       ];
   const rows = collectExportRows($("body"));
@@ -163,13 +164,13 @@ function buildExportData() {
 
   const data = rows.map((row) =>
     single
-      ? [row.service, row.current, row.currentDiscount]
+      ? [row.service, row.current, ...(showDiscounts ? [row.currentDiscount] : [])]
       : [
           row.service,
           row.current,
-          row.currentDiscount,
+          ...(showDiscounts ? [row.currentDiscount] : []),
           row.target,
-          row.targetDiscount,
+          ...(showDiscounts ? [row.targetDiscount] : []),
           row.difference,
         ],
   );
@@ -184,8 +185,10 @@ function buildExportData() {
     while (cells.length < 9) cells.push("");
     data.push(
       single
-        ? [cells[0], cells[1], cells[3]]
-        : cells.filter((_, index) => index !== 2 && index !== 5 && index !== 8),
+        ? [cells[0], cells[1], ...(showDiscounts ? [cells[3]] : [])]
+        : showDiscounts
+          ? cells.filter((_, index) => index !== 2 && index !== 5 && index !== 8)
+          : [cells[0], cells[1], cells[4], cells[7]],
     );
   });
   return [header, ...data];
