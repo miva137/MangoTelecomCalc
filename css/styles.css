@@ -729,6 +729,12 @@ th:nth-child(9),
 td:nth-child(9) {
   width: 7%;
 }
+body.include-comparison-hidden .mode-dependent table th:nth-child(3),
+body.include-comparison-hidden .mode-dependent table td:nth-child(3),
+body.include-comparison-hidden .mode-dependent table th:nth-child(6),
+body.include-comparison-hidden .mode-dependent table td:nth-child(6) {
+  display: none;
+}
 #kcCard.kc-current-unavailable th:nth-child(2),
 #kcCard.kc-current-unavailable td:nth-child(2),
 #kcCard.kc-current-unavailable th:nth-child(3),
@@ -951,6 +957,48 @@ ul#governmentKcChips button {
 }
 .toggle-item[hidden] {
   display: none;
+}
+.calculation-functions-card {
+  padding: 10px 16px;
+}
+.calculation-functions {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.calculation-functions > summary {
+  min-height: 40px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  background: #fff;
+  color: #555;
+  border: 1px solid #e2d6cf;
+  border-radius: 6px;
+  padding: 7px 12px;
+  cursor: pointer;
+  font-weight: 500;
+  list-style: none;
+}
+.calculation-functions > summary::-webkit-details-marker {
+  display: none;
+}
+.calculation-functions > summary::before {
+  content: "›";
+  width: 14px;
+  margin-right: 6px;
+  font-size: 20px;
+  line-height: 1;
+  transition: transform 0.2s ease;
+}
+.calculation-functions[open] > summary::before {
+  transform: rotate(90deg);
+}
+.calculation-functions-content {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  padding-top: 12px;
 }
 /* Переключатели общих настроек расчёта */
 label.checkbox-chip {

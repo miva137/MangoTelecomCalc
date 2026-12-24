@@ -62,6 +62,16 @@ $("target").onchange = () => {
 };
 $("mode").onchange = update;
 $("oldPricesToggle").onchange = update;
+$("includeInComparison").onchange = (event) => {
+  document
+    .querySelectorAll(".include-radio[data-include-key]")
+    .forEach((input) => {
+      input.checked = event.target.checked;
+      rowInclude[input.dataset.includeKey] = event.target.checked;
+    });
+  event.target.indeterminate = false;
+  update();
+};
 initGovernmentCalculation();
 // Количество номеров и профилей задаётся в строках таблицы
 // Подсказки для поля поиска функций ВАТС

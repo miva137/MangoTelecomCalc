@@ -77,20 +77,6 @@
           <button class="restriction-tip" id="kcRestriction" type="button" aria-label="Ограничение подключения КЦ" hidden></button>
         </div>
       </div>
-      <div class="toggle-item" id="discountToggle">
-        <label class="checkbox-chip">
-          <input type="checkbox" id="showDiscounts" checked>
-          <span class="toggle-track" aria-hidden="true"></span>
-          <span>Показать скидки</span>
-        </label>
-      </div>
-      <div class="toggle-item" id="oldPricesToggleItem">
-        <label class="checkbox-chip">
-          <input type="checkbox" id="oldPricesToggle">
-          <span class="toggle-track" aria-hidden="true"></span>
-          <span>Старые цены</span>
-        </label>
-      </div>
     </div>
   </div>
 
@@ -173,6 +159,35 @@
       <div class="government-total"><span>Итого за контракт</span><strong id="governmentTotal">—</strong></div>
     </div>
     <div id="governmentExportHost"></div>
+  </div>
+
+  <div class="card mode-dependent calculation-functions-card">
+    <details class="calculation-functions">
+      <summary>Дополнительные функции расчета</summary>
+      <div class="calculation-functions-content">
+        <div class="toggle-item" id="discountToggle">
+          <label class="checkbox-chip">
+            <input type="checkbox" id="showDiscounts" checked>
+            <span class="toggle-track" aria-hidden="true"></span>
+            <span>Показать скидки</span>
+          </label>
+        </div>
+        <div class="toggle-item" id="oldPricesToggleItem">
+          <label class="checkbox-chip">
+            <input type="checkbox" id="oldPricesToggle">
+            <span class="toggle-track" aria-hidden="true"></span>
+            <span>Старые цены</span>
+          </label>
+        </div>
+        <div class="toggle-item">
+          <label class="checkbox-chip">
+            <input type="checkbox" id="includeInComparison" checked>
+            <span class="toggle-track" aria-hidden="true"></span>
+            <span>Учитывать в сравнении</span>
+          </label>
+        </div>
+      </div>
+    </details>
   </div>
 
   <!-- Поиск функции ВАТС с подсказками и список добавленных функций -->

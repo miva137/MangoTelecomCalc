@@ -233,14 +233,30 @@ function includeCell(key) {
   const input = document.createElement("input");
   input.type = "checkbox";
   input.className = "include-radio";
+  input.dataset.includeKey = key;
   input.checked = includePct(key);
   input.setAttribute("aria-label", "Учитывать пункт в сравнении");
   input.onchange = (e) => {
     rowInclude[key] = e.target.checked;
+    syncIncludeComparisonToggle();
     update();
   };
   td.appendChild(input);
   return td;
+}
+
+function syncIncludeComparisonToggle() {
+  const toggle = $("includeInComparison");
+  if (!toggle) return;
+  const inputs = [...document.querySelectorAll(".include-radio[data-include-key]")];
+  if (!inputs.length) {
+    toggle.checked = true;
+    toggle.indeterminate = false;
+    return;
+  }
+  const checkedCount = inputs.filter((input) => input.checked).length;
+  toggle.checked = checkedCount === inputs.length;
+  toggle.indeterminate = checkedCount > 0 && checkedCount < inputs.length;
 }
 
 
