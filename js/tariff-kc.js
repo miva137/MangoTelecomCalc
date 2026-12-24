@@ -203,9 +203,8 @@ $("addKc").onchange = () => {
   }
   update();
 };
-// Показ или скрытие столбцов скидок сбрасывает введённые скидки.
+// Показ или скрытие столбцов скидок не изменяет введённые значения.
 $("showDiscounts").onchange = (e) => {
-  clearKeys(rowDiscount);
   document.body.classList.toggle("hide-discounts", !e.target.checked);
   update();
 };

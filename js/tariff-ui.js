@@ -64,7 +64,11 @@ function update() {
   const includeToggle = $("includeInComparison");
   document.body.classList.toggle(
     "include-comparison-hidden",
-    !!includeToggle && !includeToggle.checked && !includeToggle.indeterminate,
+    !!includeToggle && !includeToggle.checked,
+  );
+  document.body.classList.toggle(
+    "hide-discounts",
+    $("showDiscounts") ? !$("showDiscounts").checked : true,
   );
   $("governmentCard").hidden = !governmentMode;
   $("governmentDocxFormat").hidden = !governmentMode;
@@ -87,7 +91,6 @@ function update() {
   renderChips();
   render();
   renderKc();
-  syncIncludeComparisonToggle();
 }
 
 // Выводит список выбранных функций ВАТС с кнопкой удаления

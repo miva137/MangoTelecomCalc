@@ -63,13 +63,11 @@ $("target").onchange = () => {
 $("mode").onchange = update;
 $("oldPricesToggle").onchange = update;
 $("includeInComparison").onchange = (event) => {
-  document
-    .querySelectorAll(".include-radio[data-include-key]")
-    .forEach((input) => {
-      input.checked = event.target.checked;
-      rowInclude[input.dataset.includeKey] = event.target.checked;
-    });
   event.target.indeterminate = false;
+  document.body.classList.toggle(
+    "include-comparison-hidden",
+    !event.target.checked,
+  );
   update();
 };
 initGovernmentCalculation();
@@ -130,6 +128,35 @@ scrollToTableTopButton.onclick = () => {
 };
 window.addEventListener("scroll", updateScrollToTableTop, { passive: true });
 window.addEventListener("resize", updateScrollToTableTop);
+
+const calculationFunctions = document.querySelector(".calculation-functions");
+const calculationFunctionsContent = calculationFunctions?.querySelector(".calculation-functions-content");
+
+if (calculationFunctions && calculationFunctionsContent) {
+  const summary = calculationFunctions.querySelector("summary");
+
+  summary?.addEventListener("click", (event) => {
+    event.preventDefault();
+
+    if (calculationFunctions.open) {
+      calculationFunctionsContent.style.height = "0px";
+      calculationFunctionsContent.style.paddingTop = "0";
+      calculationFunctionsContent.style.opacity = "0";
+
+      window.setTimeout(() => {
+        calculationFunctions.open = false;
+      }, 220);
+    } else {
+      calculationFunctions.open = true;
+
+      window.requestAnimationFrame(() => {
+        calculationFunctionsContent.style.height = "52px";
+        calculationFunctionsContent.style.paddingTop = "12px";
+        calculationFunctionsContent.style.opacity = "1";
+      });
+    }
+  });
+}
 
 init();
 kcInit();

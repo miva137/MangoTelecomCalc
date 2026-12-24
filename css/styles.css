@@ -843,6 +843,7 @@ th {
   top: 0;
   z-index: 5;
   font-family: Raleway, Arial, sans-serif;
+  font-size: 14px;
   font-weight: 700;
   color: var(--text-dark);
   background: var(--orange-soft);
@@ -994,11 +995,23 @@ ul#governmentKcChips button {
   transform: rotate(90deg);
 }
 .calculation-functions-content {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, max-content);
   gap: 12px;
   align-items: center;
+  height: 0;
+  overflow: hidden;
+  padding-top: 0;
+  opacity: 0;
+  transition:
+    height 220ms ease,
+    padding-top 220ms ease,
+    opacity 180ms ease;
+}
+.calculation-functions[open] .calculation-functions-content {
+  height: 52px;
   padding-top: 12px;
+  opacity: 1;
 }
 /* Переключатели общих настроек расчёта */
 label.checkbox-chip {
