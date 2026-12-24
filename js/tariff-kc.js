@@ -47,7 +47,8 @@ function renderKc() {
   const cur = $("kcCurrent").value,
     tgt = single ? $("kcCurrent").value : $("kcTarget").value;
   $("kcColCur").textContent =
-    (single ? "Тариф: " : "Текущий: ") + TARIFF_LABELS[cur];
+    (single ? "Тариф: " : "Текущий: ") + TARIFF_LABELS[cur] +
+    (!single && $("oldPricesToggle")?.checked ? " (старые цены)" : "");
   $("kcColTgt").textContent =
     "Новый: " + TARIFF_LABELS[tgt];
   renderKcChips();

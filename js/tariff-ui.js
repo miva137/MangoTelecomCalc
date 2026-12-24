@@ -144,7 +144,8 @@ function render() {
   const cur = $("current").value,
     tgt = isSingle() ? cur : $("target").value;
   $("colCur").textContent =
-    (isSingle() ? "Тариф: " : "Текущий тариф: ") + TARIFF_LABELS[cur];
+    (isSingle() ? "Тариф: " : "Текущий тариф: ") + TARIFF_LABELS[cur] +
+    (!isSingle() && $("oldPricesToggle")?.checked ? " (старые цены)" : "");
   $("colTgt").textContent =
     "Новый тариф: " + TARIFF_LABELS[tgt];
 
@@ -239,7 +240,7 @@ function render() {
               ? callTrackingPriceCell("current", curT, "provider", r)
               : isCallTrackingSession(r)
                 ? callTrackingPriceCell("current", curT, "session")
-                : storagePriceCell(isStorage(r) ? cur : "", curT),
+                : storagePriceCell(isStorage(r) ? cur : "", curT, "current"),
     );
     tr.appendChild(includeCell(key + "c"));
     tr.appendChild(discountCell(key + "c", false));
@@ -261,7 +262,7 @@ function render() {
               ? callTrackingPriceCell("target", tgtT, "provider", r)
               : isCallTrackingSession(r)
                 ? callTrackingPriceCell("target", tgtT, "session")
-                : storagePriceCell(isStorage(r) ? tgt : "", tgtT),
+                : storagePriceCell(isStorage(r) ? tgt : "", tgtT, "target"),
     );
     tr.appendChild(includeCell(key + "t"));
     tr.appendChild(discountCell(key + "t", false));

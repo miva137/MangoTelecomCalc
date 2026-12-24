@@ -15,7 +15,7 @@ body {
     "Helvetica Neue",
     sans-serif;
   margin: 12px auto;
-  width: min(1250px, 100%);
+  width: min(1350px, 100%);
   padding: 0 72px 0 24px;
   box-sizing: border-box;
   background: var(--bg);
@@ -396,8 +396,7 @@ body.government-mode .mode-card > .row:not(:first-child) {
 body.government-mode .mode-card > .row:not(:first-child) > .field:not(:first-child) {
   display: none !important;
 }
-body.government-mode #discountToggle,
-body.government-mode #priceIncreaseToggle {
+body.government-mode #discountToggle {
   display: none;
 }
 .government-card h2 {

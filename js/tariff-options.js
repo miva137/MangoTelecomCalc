@@ -84,6 +84,9 @@ const VATS2_STORAGE_INCLUDED = {
 };
 // Выбранный объём для каждого тарифа
 const storageState = {};
+function storageStateKey(tariff, column) {
+  return column + ":" + tariff;
+}
 // Строка облачного хранилища, цена которой зависит от объёма
 const isStorage = (r) => r.parameter.startsWith("Облачное хранилище");
 const CALL_TRACKING_PROVIDER_PARAM = "Коллтрекинг. Абонентская плата";
@@ -115,12 +118,13 @@ const isCallTrackingSession = (r) => r.parameter === CALL_TRACKING_SESSION_PARAM
 function storageIncluded(tariff) {
   return VATS2_STORAGE_INCLUDED[tariff] ?? 0.05;
 }
-function storagePlansForToggle() {
-  return $("oldPricesToggle")?.checked ? STORAGE_PLANS : NEW_STORAGE_PLANS;
+function storagePlansForToggle(column = "target") {
+  if ($("oldPricesToggle")?.checked && column === "current") return STORAGE_PLANS;
+  return NEW_STORAGE_PLANS;
 }
 
-function storageOptions(tariff) {
-  const plans = storagePlansForToggle();
+function storageOptions(tariff, column = "target") {
+  const plans = storagePlansForToggle(column);
   if (VATS2_STORAGE_INCLUDED[tariff]) {
     return [0, ...plans.filter((plan) => plan.gb >= 5).map((plan) => plan.gb)];
   }
@@ -128,7 +132,7 @@ function storageOptions(tariff) {
 }
 function storageExtraCost(tariff, gb, column = "target") {
   if (VATS2_STORAGE_INCLUDED[tariff] && gb === 0) return 0;
-  const plans = storagePlansForToggle();
+  const plans = storagePlansForToggle(column);
   return plans.find((plan) => plan.gb === gb)?.price ??
     plans.find((plan) => plan.gb === 1).price;
 }
@@ -138,10 +142,10 @@ function newRowValue(r, tariff) {
     .find((value) => typeof value === "string" && value.trim());
 }
 // Возвращает новую цену или текущую цену, пока новая не заполнена.
-function effectiveRowValue(r, tariff, column = "current", forceNewValue = false) {
+function effectiveRowValue(r, tariff, column = "current") {
   const standardTariff = standardTariffForBundle(tariff);
   const currentValue = r.values[tariff] ?? r.values[standardTariff];
-  if ($("oldPricesToggle")?.checked) return currentValue;
+  if ($("oldPricesToggle")?.checked && column === "current") return currentValue;
   return newRowValue(r, tariff) ?? currentValue;
 }
 
@@ -199,7 +203,7 @@ function rowValue(r, tariff, column = "current") {
   if (!VATS2_STORAGE_INCLUDED[standardTariff] && !/руб/.test(value))
     return value;
   const gb =
-    storageState[tariff] ??
+    storageState[storageStateKey(tariff, column)] ??
     (VATS2_STORAGE_INCLUDED[standardTariff] ? 0 : storageIncluded(standardTariff));
   return fmt(storageExtraCost(standardTariff, gb, column)) + " руб./мес.";
 }
@@ -229,10 +233,10 @@ function sipTrunkLinesPriceCell(column, text, available) {
   return td;
 }
 
-function storageSelect(tariff) {
+function storageSelect(tariff, column = "target") {
   const sel = document.createElement("select");
   sel.id = tariff ? "storage-" + tariff : "storage";
-  storageOptions(tariff).forEach((gb) => {
+  storageOptions(tariff, column).forEach((gb) => {
     if (VATS2_STORAGE_INCLUDED[tariff]) {
       sel.add(
         new Option(
@@ -251,10 +255,10 @@ function storageSelect(tariff) {
     }
   });
   sel.value =
-    storageState[tariff] ??
+    storageState[storageStateKey(tariff, column)] ??
     (VATS2_STORAGE_INCLUDED[tariff] ? 0 : storageIncluded(tariff));
   sel.onchange = () => {
-    storageState[tariff] = Number(sel.value);
+    storageState[storageStateKey(tariff, column)] = Number(sel.value);
     update();
   };
   return customSelect(sel);
@@ -435,14 +439,14 @@ function sipQuantityPriceCell(parameter, column, text, available) {
   return td;
 }
 
-function storagePriceCell(tariff, text) {
+function storagePriceCell(tariff, text, column = "target") {
   const td = document.createElement("td");
   td.classList.add("storage-price-cell");
   const price = document.createElement("div");
   price.className = "storage-price";
   price.textContent = text;
   td.appendChild(price);
-  if (tariff) td.appendChild(storageSelect(tariff));
+  if (tariff) td.appendChild(storageSelect(tariff, column));
   return td;
 }
 function integrationPriceCell(parameter, tariff, column, text) {

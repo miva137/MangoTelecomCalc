@@ -61,7 +61,6 @@ $("target").onchange = () => {
   update();
 };
 $("mode").onchange = update;
-$("applyPriceIncrease").onchange = update;
 $("oldPricesToggle").onchange = update;
 initGovernmentCalculation();
 // Количество номеров и профилей задаётся в строках таблицы
