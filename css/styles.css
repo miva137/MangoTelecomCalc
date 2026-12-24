@@ -610,9 +610,10 @@ body.single .wide-select-cell .csel,
 body:not(.single) .wide-select-cell .csel {
   width: min(180px, 100%);
 }
-.profile-price-cell input.qty {
+.storage-price-cell.profile-price-cell input.qty {
   width: min(80px, 100%);
   margin: 3px auto 0;
+  padding: 3px 4px;
   text-align: center;
 }
 .storage-price-cell input.sip-qty {

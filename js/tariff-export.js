@@ -4,6 +4,9 @@ function exportCellText(td, additionalQuantity = 0, showNewQuantity = false) {
   const newQuantity = td.querySelector("input.number-new-qty");
   const sipQuantity = td.querySelector("input.sip-qty");
   const option = td.querySelector("select");
+  const profileQuantity = td.matches(".profile-price-cell")
+    ? td.querySelector("input.qty")
+    : null;
   let text = price ? price.textContent.trim() : td.textContent.trim();
   if (sipQuantity) {
     text = `${text}\nКоличество SIP: ${Number(sipQuantity.value || 1)}`;
@@ -15,6 +18,12 @@ function exportCellText(td, additionalQuantity = 0, showNewQuantity = false) {
   } else if (option?.id === "storage" || option?.id.startsWith("storage-")) {
     const volume = option.selectedOptions[0]?.textContent.trim() || option.value;
     text = [text, `Объем облачного хранилища: ${volume}`].filter(Boolean).join("\n");
+  }
+  if (profileQuantity) {
+    text = [
+      text,
+      `Дополнительные профили: ${Number(profileQuantity.value || 0)}`,
+    ].filter(Boolean).join("\n");
   }
   if (newQuantity && !quantity) {
     text = text.replace(/^Количество:/, "Стоимость:");
@@ -152,13 +161,13 @@ function buildExportData() {
   const header = single
     ? ["Услуга", currentTariff, ...(showDiscounts ? ["Скидка, %"] : [])]
     : [
-        "Услуга",
-        currentTariff,
-        ...(showDiscounts ? ["Скидка текущего, %"] : []),
-        targetTariff,
-        ...(showDiscounts ? ["Скидка нового, %"] : []),
-        "Разница",
-      ];
+      "Услуга",
+      currentTariff,
+      ...(showDiscounts ? ["Скидка текущего, %"] : []),
+      targetTariff,
+      ...(showDiscounts ? ["Скидка нового, %"] : []),
+      "Разница",
+    ];
   const rows = collectExportRows($("body"));
   if (kcOn) rows.push(...collectExportRows($("kcBody"), "КЦ: "));
 
@@ -166,20 +175,20 @@ function buildExportData() {
     single
       ? [row.service, row.current, ...(showDiscounts ? [row.currentDiscount] : [])]
       : [
-          row.service,
-          row.current,
-          ...(showDiscounts ? [row.currentDiscount] : []),
-          row.target,
-          ...(showDiscounts ? [row.targetDiscount] : []),
-          row.difference,
-        ],
+        row.service,
+        row.current,
+        ...(showDiscounts ? [row.currentDiscount] : []),
+        row.target,
+        ...(showDiscounts ? [row.targetDiscount] : []),
+        row.difference,
+      ],
   );
   const totalRow = kcOn ? $("kcFoot").rows[1] : $("foot").rows[0];
   const onceRows = [$("foot"), ...(kcOn ? [$("kcFoot")] : [])].flatMap((footer) =>
-        [...footer.rows].filter((row) =>
-          row.classList.contains("once-total-row"),
-        ),
-      );
+    [...footer.rows].filter((row) =>
+      row.classList.contains("once-total-row"),
+    ),
+  );
   [totalRow, ...onceRows].filter(Boolean).forEach((row) => {
     const cells = Array.from(row.cells, (cell) => exportCellText(cell));
     while (cells.length < 9) cells.push("");
