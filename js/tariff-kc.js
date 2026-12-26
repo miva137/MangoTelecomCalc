@@ -108,7 +108,7 @@ function renderKc() {
       input.type = "text";
       input.inputMode = "numeric";
       input.id = "kc-qty-" + idx;
-      input.value = kcState.qty[idx] || 0;
+      input.value = kcState.qty[idx] || "";
       input.oninput = (e) => {
         e.target.value = e.target.value.replace(/\D/g, "");
         kcState.qty[idx] = Math.floor(Number(e.target.value) || 0);

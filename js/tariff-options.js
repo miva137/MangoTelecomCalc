@@ -349,7 +349,7 @@ function profileQtyInput(column) {
   input.inputMode = "numeric";
   input.id = "qty-profile-row-" + column;
   input.setAttribute("aria-label", "Количество дополнительных профилей");
-  input.value = profileQtys[column];
+  input.value = profileQtys[column] || "";
   input.oninput = (e) => {
     e.target.value = e.target.value.replace(/\D/g, "");
     profileQtys[column] = Math.floor(Number(e.target.value) || 0);
@@ -423,7 +423,7 @@ function sipQuantityPriceCell(parameter, column, text, available) {
     input.inputMode = "numeric";
     input.id = `qty-sip-${SIP_PARAMS.indexOf(parameter)}-${column}`;
     input.setAttribute("aria-label", `Количество: ${parameter}`);
-    input.value = sipQtys[parameter][column];
+    input.value = sipQtys[parameter][column] || "";
     input.oninput = (event) => {
       event.target.value = event.target.value.replace(/\D/g, "");
       sipQtys[parameter][column] = Math.max(1, Math.floor(Number(event.target.value) || 1));

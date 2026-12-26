@@ -385,7 +385,7 @@ function renderGovernmentCalculation() {
         input.className = "qty number-qty number-no-spinner";
         input.type = "text";
         input.inputMode = "numeric";
-        input.value = governmentNumberQty[key] ?? 1;
+        input.value = governmentNumberQty[key] || "";
         input.setAttribute("aria-label", `Количество: ${item.label}`);
         input.dataset.governmentQuantity = key;
         input.oninput = () => {
@@ -428,7 +428,7 @@ function renderGovernmentCalculation() {
       newQuantityInput.className = "qty number-new-qty";
       newQuantityInput.type = "text";
       newQuantityInput.inputMode = "numeric";
-      newQuantityInput.value = governmentNewNumberQty[key] ?? 0;
+      newQuantityInput.value = governmentNewNumberQty[key] || "";
       newQuantityInput.setAttribute(
         "aria-label",
         `Количество новых подключений: ${item.label}`,
@@ -469,7 +469,7 @@ function renderGovernmentCalculation() {
         input.className = "qty number-qty number-no-spinner";
         input.type = "text";
         input.inputMode = "numeric";
-        input.value = governmentKcQty[index] ?? 0;
+        input.value = governmentKcQty[index] || "";
         input.setAttribute("aria-label", "Количество дополнительных лицензий КЦ");
         input.dataset.governmentKcQuantity = index;
         input.oninput = () => {

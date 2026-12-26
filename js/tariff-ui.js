@@ -47,9 +47,9 @@ function applyDefaultProfile(cur, tgt) {
   if (profileIndex >= 0 && !selected.includes(profileIndex)) {
     selected.push(profileIndex);
   }
-  if (profileQtys.current === 0) profileQtys.current = 1;
-  if (profileQtys.target === 0) profileQtys.target = 1;
-  if (qtys.profiles === 0) qtys.profiles = 1;
+  if (profileQtys.current === 0) profileQtys.current = 0;
+  if (profileQtys.target === 0) profileQtys.target = 0;
+  if (qtys.profiles === 0) qtys.profiles = 0;
 }
 
 // Режим «Стоимость тарифа»: показывается только текущий тариф
@@ -219,7 +219,7 @@ function render() {
       input.inputMode = "numeric";
       input.id = "qty-kc-license";
       input.setAttribute("aria-label", "Количество дополнительных лицензий");
-      input.value = qtys.kcLicense;
+      input.value = qtys.kcLicense || "";
       input.oninput = (e) => {
         e.target.value = e.target.value.replace(/\D/g, "");
         qtys.kcLicense = Math.floor(Number(e.target.value) || 0);
