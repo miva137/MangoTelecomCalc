@@ -171,11 +171,9 @@ function rowValue(r, tariff, column = "current") {
   }
   if (isVersionedIntegration(r.parameter)) {
     const versionKey = integrationVersionKey(r.parameter, column);
-    const selectedVersion =
-      r.parameter === YCLIENTS_INTEGRATION_PARAM &&
-      ["extended", "maximum"].includes(tariff)
-        ? "extended"
-        : integrationVersions[versionKey] ?? "basic";
+    const selectedVersion = isExtendedOnlyIntegrationTariff(tariff)
+      ? "extended"
+      : integrationVersions[versionKey] ?? "basic";
     if (selectedVersion === "extended") {
       const newValue = newRowValue(r, tariff);
       if (newValue !== undefined) return newValue;
@@ -271,7 +269,7 @@ function integrationVersionSelect(parameter, column) {
     column === "current" ? $("current").value : $("target").value;
   const yclientsExtendedIncluded =
     parameter === YCLIENTS_INTEGRATION_PARAM &&
-    ["extended", "maximum"].includes(selectedTariff);
+    isExtendedOnlyIntegrationTariff(selectedTariff);
   if (yclientsExtendedIncluded)
     select.add(new Option("Расширенная", "extended"));
   else {
@@ -451,7 +449,10 @@ function storagePriceCell(tariff, text, column = "target") {
 }
 function integrationPriceCell(parameter, tariff, column, text) {
   const td = document.createElement("td");
-  const hasVersionSelector = isVersionedIntegration(parameter) && !VATS2_STORAGE_INCLUDED[tariff];
+  const hasVersionSelector =
+    isVersionedIntegration(parameter) &&
+    !VATS2_STORAGE_INCLUDED[tariff] &&
+    !isExtendedOnlyIntegrationTariff(tariff);
   if (hasVersionSelector)
     td.classList.add("storage-price-cell", "wide-select-cell");
   const price = document.createElement("div");

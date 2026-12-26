@@ -159,6 +159,8 @@ const INTEGRATION_PARAM = "Интеграция Битрикс24 / amoCRM";
 const YCLIENTS_INTEGRATION_PARAM = "Интеграция YCLIENTS / retailCRM";
 const isVersionedIntegration = (parameter) =>
   parameter === INTEGRATION_PARAM || parameter === YCLIENTS_INTEGRATION_PARAM;
+const isExtendedOnlyIntegrationTariff = (tariff) =>
+  ["extended", "maximum", "bundle_extended", "bundle_maximum", "classic", "free"].includes(tariff);
 const integrationVersionKey = (parameter, column) => `${parameter}:${column}`;
 const integrationVersions = {};
 const profileQtys = { current: 0, target: 0 };
