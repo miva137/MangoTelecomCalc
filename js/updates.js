@@ -41,6 +41,7 @@ function renderUpdates(markdown) {
 
 async function loadUpdates() {
   const content = document.querySelector("#updates-content");
+  content.classList.remove("is-loaded");
 
   try {
     const response = await fetch("doc/README.md", { cache: "no-store" });
@@ -56,5 +57,13 @@ async function loadUpdates() {
     content.classList.add("is-loaded");
   }
 }
+
+function replayDocsPageAnimation() {
+  document.body.classList.remove("page-replay");
+  void document.body.offsetWidth;
+  document.body.classList.add("page-replay");
+}
+
+window.addEventListener("pageshow", replayDocsPageAnimation);
 
 loadUpdates();

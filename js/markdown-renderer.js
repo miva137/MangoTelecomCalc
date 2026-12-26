@@ -161,6 +161,7 @@ async function loadDocument() {
   const content = document.querySelector("#markdown-content");
   const title = document.querySelector("#page-title");
 
+  content.classList.remove("is-loaded");
   document.title = config.title;
   title.textContent = config.title;
 
@@ -174,5 +175,13 @@ async function loadDocument() {
     content.classList.add("is-loaded");
   }
 }
+
+function replayDocsPageAnimation() {
+  document.body.classList.remove("page-replay");
+  void document.body.offsetWidth;
+  document.body.classList.add("page-replay");
+}
+
+window.addEventListener("pageshow", replayDocsPageAnimation);
 
 loadDocument();

@@ -181,3 +181,17 @@ init();
 kcInit();
 updateScrollToTableTop();
 
+function replayPageEnterAnimation() {
+  document.body.classList.remove("page-replay");
+  document.querySelectorAll(".card").forEach((card) => {
+    card.classList.remove("card-replay");
+  });
+  void document.body.offsetWidth;
+  document.body.classList.add("page-replay");
+  document.querySelectorAll(".card").forEach((card) => {
+    card.classList.add("card-replay");
+  });
+}
+
+window.addEventListener("pageshow", replayPageEnterAnimation);
+
