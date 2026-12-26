@@ -81,35 +81,54 @@ const hideSuggestions = bindSuggest(
 );
 // Кнопка добавления функции ВАТС в сравнение
 $("add").onclick = () => addFeature("feature", product, selected, update);
-// Восстанавливает набор услуг основного блока, выбранный по умолчанию
-$("clearServices").onclick = () => {
-  const defaultFeatures = product === "kc" ? DEFAULT_KC_FEATURES : DEFAULT_FEATURES;
-  selected = productData(product).rows
-    .map((row, index) => ({ row, index }))
-    .filter(({ row, index }) => index > 0 && defaultFeatures.includes(row.parameter))
-    .map(({ index }) => index);
-  extras = [];
-  packageOn = true;
+// Полностью восстанавливает настройки основного расчёта
+function resetToDefaults() {
+  $("mode").value = "compare";
+  $("product").value = "vats";
+  product = "vats";
+
+  $("showDiscounts").checked = false;
+  $("oldPricesToggle").checked = false;
+  $("includeInComparison").checked = false;
+  $("includeInComparison").indeterminate = false;
+  $("addKc").checked = false;
+  $("exportFormat").value = "csv";
+
+  document.body.classList.remove("include-comparison-hidden");
+
+  simTariffs.current = "connection";
+  simTariffs.target = "connection";
+  callTrackingProviderState.current = CALL_TRACKING_PROVIDERS[0];
+  callTrackingProviderState.target = CALL_TRACKING_PROVIDERS[0];
+  callTrackingSessionState.current = 5;
+  callTrackingSessionState.target = 5;
+
   clearKeys(rowDiscount);
   clearKeys(rowInclude);
-  clearKeys(qtys);
-  resetNumberQtys();
-  sipTrunkLineState.current = 5;
-  sipTrunkLineState.target = 5;
-  SIP_PARAMS.forEach((parameter) => {
-    sipQtys[parameter].current = 1;
-    sipQtys[parameter].target = 1;
-  });
-  profileQtys.current = 0;
-  profileQtys.target = 0;
-  $("feature").value = "";
-  $("feature")._resizeInput?.();
-  kcResetToDefaults();
-  if (product === "vats") {
-    applyDefaultProfile($("current").value, $("target").value);
-  }
-  update();
-};
+
+  governmentSelected.length = 0;
+  governmentExtraSelected.length = 0;
+  clearKeys(governmentNumberQty);
+  clearKeys(governmentNewNumberQty);
+  governmentStorageGb = 0.05;
+  governmentSipTrunkLines = 5;
+  resetGovernmentKcDefaults();
+
+  $("governmentStart").value = "";
+  $("governmentEnd").value = "";
+  $("governmentUsers").value = "";
+  $("governmentCalls").value = "";
+  $("governmentKcTariff").value = "start";
+  $("governmentFeature").value = "";
+  $("governmentFeature")._resizeInput?.();
+  $("governmentKcFeature").value = "";
+  $("governmentKcFeature")._resizeInput?.();
+
+  init();
+  kcInit();
+}
+
+$("clearServices").onclick = resetToDefaults;
 
 
 const scrollToTableTopButton = $("scrollToTableTop");
