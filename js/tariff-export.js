@@ -510,7 +510,7 @@ async function createGovernmentDocx() {
 $("exportResults").onclick = async () => {
   const format = $("exportFormat").value;
   const governmentMode = isGovernmentMode();
-  if (format === "docx" && !governmentMode) {
+  if (format === "docx") {
     $("exportFormat").value = "csv";
     return;
   }

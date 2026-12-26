@@ -71,8 +71,10 @@ function update() {
     $("showDiscounts") ? !$("showDiscounts").checked : true,
   );
   $("governmentCard").hidden = !governmentMode;
-  $("governmentDocxFormat").hidden = !governmentMode;
-  $("governmentDocxFormat").disabled = !governmentMode;
+  if ($("governmentDocxFormat")) {
+    $("governmentDocxFormat").hidden = !governmentMode;
+    $("governmentDocxFormat").disabled = !governmentMode;
+  }
   if (governmentMode) {
     $("governmentExportHost").appendChild($("exportControls"));
     renderGovernmentCalculation();
