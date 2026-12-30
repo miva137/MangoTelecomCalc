@@ -154,7 +154,14 @@ const hasVats2Tariff = (cur, tgt) =>
     ["start", "growth", "perspective", "virtual_number"].includes(tariff),
   );
 
-const DEFAULT_PROFILE_TARIFFS = new Set(["start", "growth", "perspective"]);
+const DEFAULT_PROFILE_TARIFFS = new Set([
+  "start",
+  "growth",
+  "perspective",
+  "initial",
+  "classic",
+  "free",
+]);
 const INTEGRATION_PARAM = "Интеграция Битрикс24 / amoCRM";
 const YCLIENTS_INTEGRATION_PARAM = "Интеграция YCLIENTS / retailCRM";
 const isVersionedIntegration = (parameter) =>
