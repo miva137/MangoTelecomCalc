@@ -84,7 +84,7 @@ const simTariffs = { current: "connection", target: "connection" };
 const NUMBER_RULES = {
   basic: { limit: 3, included: 3, fee: 0 },
   extended: { limit: 15, included: 15, fee: 0 },
-  maximum: { limit: Infinity, included: 15, fee: 150 },
+  maximum: { limit: 15, included: 15, fee: 150 },
   initial: { limit: 2, included: 2, fee: 150 },
   classic: { limit: 5, included: 5, fee: 150 },
   free: { limit: 20, included: 20, fee: 150 },

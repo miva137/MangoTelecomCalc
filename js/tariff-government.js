@@ -112,7 +112,7 @@ function governmentNumberFee(key) {
   const rule = NUMBER_RULES.maximum;
   const index = NUMBER_TYPES.findIndex((item) => item.id === key);
   const quantities = NUMBER_TYPES.map(
-    (item) => governmentNumberQty[item.id] ?? 0,
+    (item) => (governmentNumberQty[item.id] ?? 0) + (governmentNewNumberQty[item.id] ?? 0),
   );
   const total = quantities.reduce((sum, quantity) => sum + quantity, 0);
   const before = quantities
@@ -129,13 +129,14 @@ function governmentNumberFee(key) {
 function governmentNumberMonthly(key) {
   const item = NUMBER_TYPES.find((number) => number.id === key);
   if (!item) return 0;
-  return item.monthly * (governmentNumberQty[key] ?? 1) +
-    governmentNumberFee(key);
+  const monthlyQuantity = (governmentNumberQty[key] ?? 0) + (governmentNewNumberQty[key] ?? 0);
+  return item.monthly * monthlyQuantity + governmentNumberFee(key);
 }
 
 function governmentExtraMonthly(key) {
   if (key === "dialogs") {
-    return DIALOG_BASE + DIALOG_CHANNEL * (governmentNumberQty[key] ?? 0);
+    const monthlyQuantity = (governmentNumberQty[key] ?? 0) + (governmentNewNumberQty[key] ?? 0);
+    return DIALOG_BASE + DIALOG_CHANNEL * monthlyQuantity;
   }
   return governmentNumberMonthly(key);
 }
@@ -412,6 +413,9 @@ function renderGovernmentCalculation() {
         quantityControl.appendChild(customSelect(select));
       }
       const monthly = governmentExtraMonthly(key);
+      const totalQuantity = number
+        ? (governmentNumberQty[key] ?? 0) + (governmentNewNumberQty[key] ?? 0)
+        : (governmentNumberQty[key] ?? 0);
       const serviceRow = [
         item.label,
         quantityControl,
@@ -422,8 +426,9 @@ function renderGovernmentCalculation() {
 
       const newQuantityControl = document.createElement("div");
       newQuantityControl.className = "number-once-control";
-      const newQuantityLabel = document.createElement("label");
-      newQuantityLabel.textContent = "Количество:";
+      const newQuantityLabel = document.createElement("span");
+      newQuantityLabel.className = "number-quantity-label";
+      newQuantityLabel.textContent = "Новые";
       const newQuantityInput = document.createElement("input");
       newQuantityInput.className = "qty number-new-qty";
       newQuantityInput.type = "text";
@@ -448,15 +453,16 @@ function renderGovernmentCalculation() {
       const newQuantity = governmentNewNumberQty[key] ?? 0;
       const onceAmount = number.once * newQuantity;
       const onceSummary = document.createElement("span");
+      onceSummary.className = "number-once-summary";
       onceSummary.textContent = `${fmt(onceAmount)} руб. разово`;
       newQuantityControl.append(newQuantityLabel, onceSummary);
       return [
         serviceRow,
         [
-          `Новые номера (${fmt(number.once)} руб. за подключение)`,
+          `Новые номера — ${item.label} (${fmt(number.once)} руб. за подключение)`,
           newQuantityControl,
           "—",
-          "—",
+          `${fmt(onceAmount)} руб. разово`,
         ],
       ];
     });
@@ -509,7 +515,7 @@ function renderGovernmentCalculation() {
     servicesBody.replaceChildren(
       ...rows.map((values) => {
         const row = document.createElement("tr");
-        if (String(values[0]).startsWith("Новые номера (")) {
+        if (String(values[0]).startsWith("Новые номера")) {
           row.className = "new-number-row";
         }
         values.forEach((value) => {

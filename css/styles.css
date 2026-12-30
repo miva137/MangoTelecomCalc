@@ -381,13 +381,13 @@ textarea.qty:focus {
   display: inline-block;
   margin-left: 4px;
   padding: 1px 5px;
-  color: #14733c;
+  color: #fff;
   font-size: 10px;
   font-weight: 700;
   line-height: 16px;
   vertical-align: 1px;
-  background: #dff5e7;
-  border: 1px solid #8dd5aa;
+  background: #14733c;
+  border: 1px solid #14733c;
   border-radius: 4px;
   text-transform: lowercase;
 }
