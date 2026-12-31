@@ -108,7 +108,7 @@ function feeQty(tariff, key, column = "current") {
 function profilesFor(tariff, column = "current") {
   const included = PROFILE_INCLUDED[tariff] ?? 0;
   const total = column === "target" ? profileQtys.target : profileQtys.current;
-  return { total, included, overQty: Math.max(0, total - included) };
+  return { total, included, overQty: Math.max(0, total) };
 }
 
 function standardTariffForBundle(tariff) {

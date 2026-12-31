@@ -4,6 +4,9 @@ function exportCellText(td, additionalQuantity = 0, showNewQuantity = false) {
   const newQuantity = td.querySelector("input.number-new-qty");
   const sipQuantity = td.querySelector("input.sip-qty");
   const option = td.querySelector("select");
+  const profileQuantity = td.matches(".profile-price-cell")
+    ? td.querySelector("input.qty")
+    : null;
   let text = price ? price.textContent.trim() : td.textContent.trim();
   if (sipQuantity) {
     text = `${text}\nКоличество SIP: ${Number(sipQuantity.value || 1)}`;
@@ -15,6 +18,12 @@ function exportCellText(td, additionalQuantity = 0, showNewQuantity = false) {
   } else if (option?.id === "storage" || option?.id.startsWith("storage-")) {
     const volume = option.selectedOptions[0]?.textContent.trim() || option.value;
     text = [text, `Объем облачного хранилища: ${volume}`].filter(Boolean).join("\n");
+  }
+  if (profileQuantity) {
+    text = [
+      text,
+      `Дополнительные профили: ${Number(profileQuantity.value || 0)}`,
+    ].filter(Boolean).join("\n");
   }
   if (newQuantity && !quantity) {
     text = text.replace(/^Количество:/, "Стоимость:");
@@ -131,6 +140,7 @@ function collectExportRows(body, prefix = "") {
 
 function buildExportData() {
   const single = isSingle();
+  const showDiscounts = $("showDiscounts").checked;
   const kcOn = !$("kcCard").hidden;
   const mainCurrent = TARIFF_LABELS[$("current").value];
   const mainTarget = TARIFF_LABELS[$("target").value];
@@ -149,43 +159,45 @@ function buildExportData() {
         ? `ВАТС: ${mainTarget} / КЦ: ${kcTarget}`
         : mainTarget;
   const header = single
-    ? ["Услуга", currentTariff, "Скидка, %"]
+    ? ["Услуга", currentTariff, ...(showDiscounts ? ["Скидка, %"] : [])]
     : [
-        "Услуга",
-        currentTariff,
-        "Скидка текущего, %",
-        targetTariff,
-        "Скидка нового, %",
-        "Разница",
-      ];
+      "Услуга",
+      currentTariff,
+      ...(showDiscounts ? ["Скидка текущего, %"] : []),
+      targetTariff,
+      ...(showDiscounts ? ["Скидка нового, %"] : []),
+      "Разница",
+    ];
   const rows = collectExportRows($("body"));
   if (kcOn) rows.push(...collectExportRows($("kcBody"), "КЦ: "));
 
   const data = rows.map((row) =>
     single
-      ? [row.service, row.current, row.currentDiscount]
+      ? [row.service, row.current, ...(showDiscounts ? [row.currentDiscount] : [])]
       : [
-          row.service,
-          row.current,
-          row.currentDiscount,
-          row.target,
-          row.targetDiscount,
-          row.difference,
-        ],
+        row.service,
+        row.current,
+        ...(showDiscounts ? [row.currentDiscount] : []),
+        row.target,
+        ...(showDiscounts ? [row.targetDiscount] : []),
+        row.difference,
+      ],
   );
   const totalRow = kcOn ? $("kcFoot").rows[1] : $("foot").rows[0];
   const onceRows = [$("foot"), ...(kcOn ? [$("kcFoot")] : [])].flatMap((footer) =>
-        [...footer.rows].filter((row) =>
-          row.classList.contains("once-total-row"),
-        ),
-      );
+    [...footer.rows].filter((row) =>
+      row.classList.contains("once-total-row"),
+    ),
+  );
   [totalRow, ...onceRows].filter(Boolean).forEach((row) => {
     const cells = Array.from(row.cells, (cell) => exportCellText(cell));
     while (cells.length < 9) cells.push("");
     data.push(
       single
-        ? [cells[0], cells[1], cells[3]]
-        : cells.filter((_, index) => index !== 2 && index !== 5 && index !== 8),
+        ? [cells[0], cells[1], ...(showDiscounts ? [cells[3]] : [])]
+        : showDiscounts
+          ? cells.filter((_, index) => index !== 2 && index !== 5 && index !== 8)
+          : [cells[0], cells[1], cells[4], cells[7]],
     );
   });
   return [header, ...data];
@@ -423,10 +435,33 @@ function buildGovernmentExportData() {
     monthly: row.cells[2].textContent.trim(),
     contract: row.cells[3].textContent.trim(),
   }));
+  const formatCalendarDate = (value) => {
+    if (!value) return "";
+    const date = new Date(value + "T00:00:00");
+    return date.toLocaleDateString("ru-RU", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    });
+  };
+  const startDate = formatCalendarDate($("governmentStart").value);
+  const endDate = formatCalendarDate($("governmentEnd").value);
+  const numbersOnceTotal = governmentExtraSelected.reduce((sum, key) => {
+    const number = NUMBER_TYPES.find((item) => item.id === key);
+    return sum + (number?.once ?? 0) * (governmentNewNumberQty[key] ?? 0);
+  }, 0);
+
   return {
     vats: rows.filter((row) => !row.service.startsWith("КЦ:")),
     kc: rows.filter((row) => row.service.startsWith("КЦ:")),
     period: $("governmentPeriod").textContent.trim(),
+    startDate,
+    endDate,
+    subscription: $("governmentSubscription").textContent.trim(),
+    calls: $("governmentCallsTotal").textContent.trim(),
+    label: $("governmentLabelTotal").textContent.trim(),
+    mav: $("governmentMavTotal").textContent.trim(),
+    numbersOnce: fmt(numbersOnceTotal) + " руб.",
     total: $("governmentTotal").textContent.trim(),
   };
 }
@@ -478,6 +513,220 @@ function fillWordTable(table, rows, fiveColumns = true) {
   });
 }
 
+async function openGovernmentPdf(data) {
+  if (!window.PDFLib) throw new Error("Библиотека PDF не загружена");
+
+  const { PDFDocument, rgb } = PDFLib;
+  const response = await fetch("doc/Коммерческое предложение.pdf");
+  if (!response.ok) throw new Error("Не удалось прочитать исходный PDF-шаблон");
+
+  const sourcePdf = await PDFDocument.load(await response.arrayBuffer());
+  if (sourcePdf.getPageCount() < 8) {
+    throw new Error("В исходном PDF должно быть не меньше 8 страниц");
+  }
+
+  const outputPdf = await PDFDocument.create();
+  if (window.fontkit) outputPdf.registerFontkit(window.fontkit);
+  const coverPages = await outputPdf.copyPages(sourcePdf, [0]);
+  coverPages.forEach((page) => outputPdf.addPage(page));
+
+  const page = outputPdf.addPage([841.889763779528, 595.303937007874]);
+  const fontBytes = await fetch("arial-cyrillic.ttf").then((result) => {
+    if (!result.ok) throw new Error("Не удалось загрузить шрифт для PDF");
+    return result.arrayBuffer();
+  });
+  const font = await outputPdf.embedFont(fontBytes);
+  const boldFont = font;
+  const navy = rgb(0.09, 0.08, 0.18);
+  const coral = rgb(0.91, 0.25, 0.15);
+  const gray = rgb(0.42, 0.42, 0.45);
+
+  page.drawText("Состав коммерческого предложения", {
+    x: 50, y: 520, size: 26, font: boldFont, color: navy,
+  });
+
+  const columns = [50, 500, 590, 700];
+  const headers = ["Услуга", "Кол-во", "За месяц", "За контракт"];
+  let y = 478;
+  headers.forEach((header, index) => {
+    page.drawText(header, { x: columns[index], y, size: 8, font, color: gray });
+  });
+
+  y -= 18;
+  const allRows = [...data.vats, ...data.kc];
+  for (const row of allRows) {
+    if (y < 65) break;
+    const serviceText = String(row.service);
+    page.drawText(serviceText.length > 62 ? `${serviceText.slice(0, 59)}...` : serviceText, {
+      x: columns[0], y, size: 9, font, color: navy,
+    });
+    const quantityText = String(row.quantity).replace(/✓/g, "Да");
+    page.drawText(quantityText, { x: columns[1], y, size: 9, font, color: navy });
+    page.drawText(String(row.monthly), { x: columns[2], y, size: 9, font, color: navy });
+    page.drawText(String(row.contract), { x: columns[3], y, size: 9, font, color: navy });
+    page.drawLine({ start: { x: 50, y: y - 7 }, end: { x: 792, y: y - 7 }, thickness: 0.5, color: rgb(0.88, 0.88, 0.88) });
+    y -= 23;
+  }
+
+  const periodText = data.startDate && data.endDate
+    ? `с ${data.startDate} по ${data.endDate}${data.period !== "Выберите даты" ? ` (${data.period})` : ""}`
+    : data.period;
+
+  page.drawText("Период расчета", { x: 50, y: y - 8, size: 9, font, color: gray });
+  page.drawText(periodText, { x: 50, y: y - 28, size: 11, font: boldFont, color: coral });
+
+  const summaryY = y - 58;
+  const summaryColumns = [50, 198, 346, 494, 642];
+  const summaryItems = [
+    ["Услуги доступа к IP-телефонии", data.subscription],
+    ["Услуги связи", data.calls],
+    ["Этикетка", data.label],
+    ["МАВ", data.mav],
+    ["Подключение номеров", data.numbersOnce],
+  ];
+  summaryItems.forEach((item, index) => {
+    const column = summaryColumns[index];
+    page.drawText(item[0], { x: column, y: summaryY, size: 8, font, color: gray });
+    page.drawText(item[1] || "—", { x: column, y: summaryY - 18, size: 11, font: boldFont, color: navy });
+  });
+
+  page.drawText("Итого за контракт", { x: 638, y: summaryY - 46, size: 9, font, color: gray });
+  page.drawText(String(data.total), { x: 638, y: summaryY - 64, size: 13, font: boldFont, color: coral });
+
+  const remainingPages = await outputPdf.copyPages(sourcePdf, [2, 3, 4, 5, 6, 7]);
+  remainingPages.forEach((remainingPage, offset) => {
+    const sourcePage = sourcePdf.getPage(offset + 2);
+    outputPdf.addPage(remainingPage);
+    remainingPage.setMediaBox(
+      sourcePage.getMediaBox().x,
+      sourcePage.getMediaBox().y,
+      sourcePage.getMediaBox().width,
+      sourcePage.getMediaBox().height,
+    );
+    remainingPage.setCropBox(
+      sourcePage.getCropBox().x,
+      sourcePage.getCropBox().y,
+      sourcePage.getCropBox().width,
+      sourcePage.getCropBox().height,
+    );
+    remainingPage.setRotation(sourcePage.getRotation());
+  });
+
+  const pdfBytes = await outputPdf.save();
+  const blob = new Blob([pdfBytes], { type: "application/pdf" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "Коммерческое предложение.pdf";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function openTariffPdf(rows, fileName, title) {
+  if (!window.PDFLib) throw new Error("Библиотека PDF не загружена");
+
+  const { PDFDocument, rgb } = PDFLib;
+  const response = await fetch("doc/Коммерческое предложение.pdf");
+  if (!response.ok) throw new Error("Не удалось прочитать исходный PDF-шаблон");
+
+  const sourcePdf = await PDFDocument.load(await response.arrayBuffer());
+  if (sourcePdf.getPageCount() < 8) {
+    throw new Error("В исходном PDF должно быть не меньше 8 страниц");
+  }
+
+  const outputPdf = await PDFDocument.create();
+  if (window.fontkit) outputPdf.registerFontkit(window.fontkit);
+  const coverPages = await outputPdf.copyPages(sourcePdf, [0]);
+  coverPages.forEach((page) => outputPdf.addPage(page));
+
+  const page = outputPdf.addPage([841.889763779528, 595.303937007874]);
+  const fontBytes = await fetch("arial-cyrillic.ttf").then((result) => {
+    if (!result.ok) throw new Error("Не удалось загрузить шрифт для PDF");
+    return result.arrayBuffer();
+  });
+  const font = await outputPdf.embedFont(fontBytes);
+  const navy = rgb(0.09, 0.08, 0.18);
+  const gray = rgb(0.42, 0.42, 0.45);
+  const line = rgb(0.88, 0.88, 0.88);
+
+  page.drawText(title || "Расчет тарифа", {
+    x: 50, y: 520, size: 26, font, color: navy,
+  });
+
+  const columnCount = rows[0]?.length || 1;
+  const margins = 50;
+  const tableWidth = 792 - margins;
+  const widths = columnCount === 6
+    ? [230, 95, 85, 95, 85, 152]
+    : columnCount === 4
+      ? [360, 145, 145, 142]
+      : columnCount === 3
+        ? [430, 180, 132]
+        : [742];
+
+  let x = margins;
+  const header = rows[0] || [];
+  const headerY = 478;
+  header.forEach((text, index) => {
+    const width = widths[index] || (tableWidth / columnCount);
+    page.drawText(String(text ?? ""), { x, y: headerY, size: 8, font, color: gray });
+    x += width;
+  });
+
+  page.drawLine({ start: { x: margins, y: 468 }, end: { x: 792, y: 468 }, thickness: 0.7, color: line });
+
+  let y = 451;
+  for (const row of rows.slice(1)) {
+    if (y < 65) break;
+    x = margins;
+    row.forEach((text, index) => {
+      const width = widths[index] || (tableWidth / columnCount);
+      const value = String(text ?? "").replace(/\r/g, "");
+      const parts = value.split("\n");
+      parts.slice(0, 3).forEach((part, lineIndex) => {
+        page.drawText(part.length > 52 ? `${part.slice(0, 49)}...` : part, {
+          x, y: y - lineIndex * 10, size: 8.5, font, color: navy,
+        });
+      });
+      x += width;
+    });
+    page.drawLine({ start: { x: margins, y: y - 31 }, end: { x: 792, y: y - 31 }, thickness: 0.5, color: line });
+    y -= 34;
+  }
+
+  const remainingPages = await outputPdf.copyPages(sourcePdf, [2, 3, 4, 5, 6, 7]);
+  remainingPages.forEach((remainingPage, offset) => {
+    const sourcePage = sourcePdf.getPage(offset + 2);
+    remainingPage.setMediaBox(
+      sourcePage.getMediaBox().x,
+      sourcePage.getMediaBox().y,
+      sourcePage.getMediaBox().width,
+      sourcePage.getMediaBox().height,
+    );
+    remainingPage.setCropBox(
+      sourcePage.getCropBox().x,
+      sourcePage.getCropBox().y,
+      sourcePage.getCropBox().width,
+      sourcePage.getCropBox().height,
+    );
+    remainingPage.setRotation(sourcePage.getRotation());
+    outputPdf.addPage(remainingPage);
+  });
+
+  const pdfBytes = await outputPdf.save();
+  const blob = new Blob([pdfBytes], { type: "application/pdf" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 async function createGovernmentDocx() {
   const entries = await readZipEntries("doc/Образец%20КП.docx");
   const documentEntry = entries.find(([name]) => name === "word/document.xml");
@@ -498,7 +747,28 @@ async function createGovernmentDocx() {
 $("exportResults").onclick = async () => {
   const format = $("exportFormat").value;
   const governmentMode = isGovernmentMode();
-  if (format === "docx" && !governmentMode) {
+  if (format === "docx" || format === "pdf") {
+    if (format === "pdf") {
+      const button = $("exportResults");
+      button.disabled = true;
+      try {
+        if (governmentMode) {
+          await openGovernmentPdf(buildGovernmentExportData());
+        } else {
+          const rows = buildExportData();
+          const kcOn = !$("kcCard").hidden;
+          const sectionName = $("mode").selectedOptions[0].textContent.trim();
+          const productName = product === "kc" ? "КЦ" : kcOn ? "ВАТС + КЦ" : "ВАТС";
+          await openTariffPdf(rows, `${sectionName} ${productName}.pdf`, sectionName);
+        }
+      } catch (error) {
+        console.error(error);
+        alert(error?.message || "Не удалось сформировать PDF-файл");
+      } finally {
+        button.disabled = false;
+      }
+      return;
+    }
     $("exportFormat").value = "csv";
     return;
   }

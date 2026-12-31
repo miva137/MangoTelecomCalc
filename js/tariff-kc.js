@@ -47,10 +47,10 @@ function renderKc() {
   const cur = $("kcCurrent").value,
     tgt = single ? $("kcCurrent").value : $("kcTarget").value;
   $("kcColCur").textContent =
-    (single ? "Тариф: " : "Текущий: ") + TARIFF_LABELS[cur];
+    (single ? "Тариф: " : "Текущий: ") + TARIFF_LABELS[cur] +
+    (!single && $("oldPricesToggle")?.checked ? " (старые цены)" : "");
   $("kcColTgt").textContent =
-    "Новый: " + TARIFF_LABELS[tgt] +
-    ($("applyPriceIncrease").checked ? " (с повышением цен)" : "");
+    "Новый: " + TARIFF_LABELS[tgt];
   renderKcChips();
   // Таблица КЦ: выбранные функции и суммы КЦ
   const body = $("kcBody");
@@ -76,10 +76,10 @@ function renderKc() {
     };
     const curVal = kcCurrentUnavailable
       ? "—"
-      : getAdjustedValue(effectiveRowValue(r, cur, "current"));
+      : getAdjustedValue(effectiveRowValue(r, cur, "current", true));
     const tgtVal = kcTargetUnavailable
       ? "—"
-      : getAdjustedValue(effectiveRowValue(r, tgt, "target"));
+      : getAdjustedValue(effectiveRowValue(r, tgt, "target", true));
     const curT = kcCurrentUnavailable
         ? "—"
         : discountText(curVal, discPct(key + "c")),
@@ -108,7 +108,7 @@ function renderKc() {
       input.type = "text";
       input.inputMode = "numeric";
       input.id = "kc-qty-" + idx;
-      input.value = kcState.qty[idx] || 0;
+      input.value = kcState.qty[idx] || "";
       input.oninput = (e) => {
         e.target.value = e.target.value.replace(/\D/g, "");
         kcState.qty[idx] = Math.floor(Number(e.target.value) || 0);
@@ -203,9 +203,8 @@ $("addKc").onchange = () => {
   }
   update();
 };
-// Показ или скрытие столбцов скидок сбрасывает введённые скидки.
+// Показ или скрытие столбцов скидок не изменяет введённые значения.
 $("showDiscounts").onchange = (e) => {
-  clearKeys(rowDiscount);
   document.body.classList.toggle("hide-discounts", !e.target.checked);
   update();
 };

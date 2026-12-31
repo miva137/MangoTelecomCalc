@@ -77,20 +77,6 @@
           <button class="restriction-tip" id="kcRestriction" type="button" aria-label="Ограничение подключения КЦ" hidden></button>
         </div>
       </div>
-      <div class="toggle-item" id="discountToggle">
-        <label class="checkbox-chip">
-          <input type="checkbox" id="showDiscounts" checked>
-          <span class="toggle-track" aria-hidden="true"></span>
-          <span>Показать скидки</span>
-        </label>
-      </div>
-      <div class="toggle-item" id="priceIncreaseToggle">
-        <label class="checkbox-chip">
-          <input type="checkbox" id="applyPriceIncrease">
-          <span class="toggle-track" aria-hidden="true"></span>
-          <span>Учитывать повышение</span>
-        </label>
-      </div>
     </div>
   </div>
 
@@ -128,7 +114,7 @@
       </div>
       <div class="field service-actions" style="flex: 0 0 auto; align-self: flex-end;">
         <button id="governmentAdd" type="button">Добавить в расчет</button>
-        <button id="governmentClearServices" type="button">Очистить услуги</button>
+        <button id="governmentClearServices" type="button">Очистить</button>
       </div>
     </div>
     <ul id="governmentChips"></ul>
@@ -175,6 +161,35 @@
     <div id="governmentExportHost"></div>
   </div>
 
+  <div class="card mode-dependent calculation-functions-card">
+    <details class="calculation-functions">
+      <summary>Дополнительные функции расчета</summary>
+      <div class="calculation-functions-content">
+        <div class="toggle-item" id="discountToggle">
+          <label class="checkbox-chip">
+            <input type="checkbox" id="showDiscounts">
+            <span class="toggle-track" aria-hidden="true"></span>
+            <span>Показать скидки</span>
+          </label>
+        </div>
+        <div class="toggle-item" id="oldPricesToggleItem">
+          <label class="checkbox-chip">
+            <input type="checkbox" id="oldPricesToggle">
+            <span class="toggle-track" aria-hidden="true"></span>
+            <span>Старые цены</span>
+          </label>
+        </div>
+        <div class="toggle-item">
+          <label class="checkbox-chip">
+            <input type="checkbox" id="includeInComparison">
+            <span class="toggle-track" aria-hidden="true"></span>
+            <span>Учитывать в сравнении</span>
+          </label>
+        </div>
+      </div>
+    </details>
+  </div>
+
   <!-- Поиск функции ВАТС с подсказками и список добавленных функций -->
   <div class="card mode-dependent">
     <div class="row">
@@ -187,7 +202,7 @@
       </div>
       <div class="field service-actions" style="flex: 0 0 auto; align-self: flex-end;">
         <button id="add" type="button">Добавить в сравнение</button>
-        <button id="clearServices" type="button">Очистить услуги</button>
+        <button id="clearServices" type="button">Очистить</button>
       </div>
     </div>
     <ul id="chips"></ul>
@@ -220,7 +235,7 @@
         <select id="exportFormat">
           <option value="csv">CSV</option>
           <option value="xlsx">Excel (.xlsx)</option>
-          <option value="docx" id="governmentDocxFormat" hidden>Word (по образцу КП)</option>
+          <option value="pdf" data-badge="beta">PDF (.pdf)</option>
         </select>
         <button id="exportResults" type="button">Скачать файл</button>
       </div>
@@ -252,7 +267,7 @@
       </div>
       <div class="field service-actions" style="flex: 0 0 auto; align-self: flex-end;">
         <button id="kcAdd" type="button">Добавить в сравнение</button>
-        <button id="kcClearServices" type="button">Очистить услуги</button>
+        <button id="kcClearServices" type="button">Очистить </button>
       </div>
     </div>
     <!-- Выбранные услуги КЦ; ниже таблица сравнения КЦ с итогами -->
@@ -283,7 +298,7 @@
   </button>
 
   <footer class="page-footer">
-    <div>ver. 1.8.2 by 22.12.26 · Owner: miva137 (Maksim Ivanov)</div>
+    <div>ver. 1.9 by 30.12.26 · Owner: miva137 (Maksim Ivanov)</div>
     <div>Калькулятор предназначен только для внутреннего пользования</div>
     <div>
       <a target="_blank" href="documentation.html?doc=usage">Инструкция по использованию</a> ·
@@ -294,19 +309,21 @@
   </footer>
 
   <!-- Логика калькулятора: данные, вспомогательные функции, расчёт и отрисовка -->
+  <script src="vendor/pdf-lib.min.js"></script>
+  <script src="vendor/fontkit.umd.js"></script>
   <script src="js/tariff-labels.js?v=20261201"></script>
   <script src="js/vats-data.js?v=20261201"></script>
   <script src="js/tariff-government-data.js?v=20261204a"></script>
   <script src="js/kc-data.js?v=20261201"></script>
   <script src="js/tariff-helpers.js?v=20261201"></script>
-  <script src="js/tariff-calculations.js?v=20261201"></script>
-  <script src="js/tariff-state.js?v=20261203d"></script>
-  <script src="js/tariff-options.js?v=20261203f"></script>
-  <script src="js/tariff-ui.js?v=20261211a"></script>
-  <script src="js/tariff-kc.js?v=20261203d"></script>
-  <script src="js/tariff-export.js?v=20261211a"></script>
-  <script src="js/tariff-government.js?v=20261209a"></script>
-  <script src="js/tariff-init.js?v=20261203h"></script>
+  <script src="js/tariff-calculations.js?v=20261230a"></script>
+  <script src="js/tariff-state.js?v=20261230a"></script>
+  <script src="js/tariff-options.js?v=20261224a"></script>
+  <script src="js/tariff-ui.js?v=20261224a"></script>
+  <script src="js/tariff-kc.js?v=20261224a"></script>
+  <script src="js/tariff-export.js?v=20261229c"></script>
+  <script src="js/tariff-government.js?v=20261230a"></script>
+  <script src="js/tariff-init.js?v=20261223f"></script>
   <script>
     (() => {
       const storageKey = "mangoCalculatorSeenUpdates";

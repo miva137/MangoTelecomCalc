@@ -84,7 +84,7 @@ const simTariffs = { current: "connection", target: "connection" };
 const NUMBER_RULES = {
   basic: { limit: 3, included: 3, fee: 0 },
   extended: { limit: 15, included: 15, fee: 0 },
-  maximum: { limit: Infinity, included: 15, fee: 150 },
+  maximum: { limit: 15, included: 15, fee: 150 },
   initial: { limit: 2, included: 2, fee: 150 },
   classic: { limit: 5, included: 5, fee: 150 },
   free: { limit: 20, included: 20, fee: 150 },
@@ -154,11 +154,20 @@ const hasVats2Tariff = (cur, tgt) =>
     ["start", "growth", "perspective", "virtual_number"].includes(tariff),
   );
 
-const DEFAULT_PROFILE_TARIFFS = new Set(["start", "growth", "perspective"]);
+const DEFAULT_PROFILE_TARIFFS = new Set([
+  "start",
+  "growth",
+  "perspective",
+  "initial",
+  "classic",
+  "free",
+]);
 const INTEGRATION_PARAM = "Интеграция Битрикс24 / amoCRM";
 const YCLIENTS_INTEGRATION_PARAM = "Интеграция YCLIENTS / retailCRM";
 const isVersionedIntegration = (parameter) =>
   parameter === INTEGRATION_PARAM || parameter === YCLIENTS_INTEGRATION_PARAM;
+const isExtendedOnlyIntegrationTariff = (tariff) =>
+  ["extended", "maximum", "bundle_extended", "bundle_maximum", "classic", "free"].includes(tariff);
 const integrationVersionKey = (parameter, column) => `${parameter}:${column}`;
 const integrationVersions = {};
 const profileQtys = { current: 0, target: 0 };
@@ -233,6 +242,7 @@ function includeCell(key) {
   const input = document.createElement("input");
   input.type = "checkbox";
   input.className = "include-radio";
+  input.dataset.includeKey = key;
   input.checked = includePct(key);
   input.setAttribute("aria-label", "Учитывать пункт в сравнении");
   input.onchange = (e) => {

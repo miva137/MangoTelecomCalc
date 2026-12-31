@@ -15,12 +15,18 @@ body {
     "Helvetica Neue",
     sans-serif;
   margin: 12px auto;
-  width: min(1250px, 100%);
+  width: min(1350px, 100%);
   padding: 0 72px 0 24px;
   box-sizing: border-box;
   background: var(--bg);
   color: var(--text-body);
   animation: page-enter 240ms ease-out both;
+}
+body.page-replay {
+  animation-name: page-enter;
+}
+.card.card-replay {
+  animation-name: card-enter;
 }
 @keyframes page-enter {
   from {
@@ -375,13 +381,13 @@ textarea.qty:focus {
   display: inline-block;
   margin-left: 4px;
   padding: 1px 5px;
-  color: #14733c;
+  color: #fff;
   font-size: 10px;
   font-weight: 700;
   line-height: 16px;
   vertical-align: 1px;
-  background: #dff5e7;
-  border: 1px solid #8dd5aa;
+  background: #14733c;
+  border: 1px solid #14733c;
   border-radius: 4px;
   text-transform: lowercase;
 }
@@ -396,8 +402,7 @@ body.government-mode .mode-card > .row:not(:first-child) {
 body.government-mode .mode-card > .row:not(:first-child) > .field:not(:first-child) {
   display: none !important;
 }
-body.government-mode #discountToggle,
-body.government-mode #priceIncreaseToggle {
+body.government-mode #discountToggle {
   display: none;
 }
 .government-card h2 {
@@ -611,9 +616,10 @@ body.single .wide-select-cell .csel,
 body:not(.single) .wide-select-cell .csel {
   width: min(180px, 100%);
 }
-.profile-price-cell input.qty {
+.storage-price-cell.profile-price-cell input.qty {
   width: min(80px, 100%);
   margin: 3px auto 0;
+  padding: 3px 4px;
   text-align: center;
 }
 .storage-price-cell input.sip-qty {
@@ -729,6 +735,12 @@ th:nth-child(9),
 td:nth-child(9) {
   width: 7%;
 }
+body.include-comparison-hidden .mode-dependent table th:nth-child(3),
+body.include-comparison-hidden .mode-dependent table td:nth-child(3),
+body.include-comparison-hidden .mode-dependent table th:nth-child(6),
+body.include-comparison-hidden .mode-dependent table td:nth-child(6) {
+  display: none;
+}
 #kcCard.kc-current-unavailable th:nth-child(2),
 #kcCard.kc-current-unavailable td:nth-child(2),
 #kcCard.kc-current-unavailable th:nth-child(3),
@@ -837,6 +849,7 @@ th {
   top: 0;
   z-index: 5;
   font-family: Raleway, Arial, sans-serif;
+  font-size: 14px;
   font-weight: 700;
   color: var(--text-dark);
   background: var(--orange-soft);
@@ -951,6 +964,60 @@ ul#governmentKcChips button {
 }
 .toggle-item[hidden] {
   display: none;
+}
+.calculation-functions-card {
+  padding: 10px 16px;
+}
+.calculation-functions {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.calculation-functions > summary {
+  min-height: 40px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  background: #fff;
+  color: #555;
+  border: 1px solid #e2d6cf;
+  border-radius: 6px;
+  padding: 7px 12px;
+  cursor: pointer;
+  font-weight: 500;
+  list-style: none;
+}
+.calculation-functions > summary::-webkit-details-marker {
+  display: none;
+}
+.calculation-functions > summary::before {
+  content: "›";
+  width: 14px;
+  margin-right: 6px;
+  font-size: 20px;
+  line-height: 1;
+  transition: transform 0.2s ease;
+}
+.calculation-functions[open] > summary::before {
+  transform: rotate(90deg);
+}
+.calculation-functions-content {
+  display: grid;
+  grid-template-columns: repeat(3, max-content);
+  gap: 12px;
+  align-items: center;
+  height: 0;
+  overflow: hidden;
+  padding-top: 0;
+  opacity: 0;
+  transition:
+    height 220ms ease,
+    padding-top 220ms ease,
+    opacity 180ms ease;
+}
+.calculation-functions[open] .calculation-functions-content {
+  height: 52px;
+  padding-top: 12px;
+  opacity: 1;
 }
 /* Переключатели общих настроек расчёта */
 label.checkbox-chip {

@@ -18,8 +18,8 @@ function init() {
   sipTrunkLineState.current = 5;
   sipTrunkLineState.target = 5;
   SIP_PARAMS.forEach((parameter) => {
-    sipQtys[parameter].current = 1;
-    sipQtys[parameter].target = 1;
+    sipQtys[parameter].current = 0;
+    sipQtys[parameter].target = 0;
   });
   profileQtys.current = 0;
   profileQtys.target = 0;
@@ -61,7 +61,15 @@ $("target").onchange = () => {
   update();
 };
 $("mode").onchange = update;
-$("applyPriceIncrease").onchange = update;
+$("oldPricesToggle").onchange = update;
+$("includeInComparison").onchange = (event) => {
+  event.target.indeterminate = false;
+  document.body.classList.toggle(
+    "include-comparison-hidden",
+    !event.target.checked,
+  );
+  update();
+};
 initGovernmentCalculation();
 // Количество номеров и профилей задаётся в строках таблицы
 // Подсказки для поля поиска функций ВАТС
@@ -73,36 +81,54 @@ const hideSuggestions = bindSuggest(
 );
 // Кнопка добавления функции ВАТС в сравнение
 $("add").onclick = () => addFeature("feature", product, selected, update);
-// Восстанавливает набор услуг основного блока, выбранный по умолчанию
-$("clearServices").onclick = () => {
-  const defaultFeatures = product === "kc" ? DEFAULT_KC_FEATURES : DEFAULT_FEATURES;
-  selected = productData(product).rows
-    .map((row, index) => ({ row, index }))
-    .filter(({ row, index }) => index > 0 && defaultFeatures.includes(row.parameter))
-    .map(({ index }) => index);
-  extras = [];
-  packageOn = true;
+// Полностью восстанавливает настройки основного расчёта
+function resetToDefaults() {
+  $("mode").value = "compare";
+  $("product").value = "vats";
+  product = "vats";
+
+  $("showDiscounts").checked = false;
+  $("oldPricesToggle").checked = false;
+  $("includeInComparison").checked = false;
+  $("includeInComparison").indeterminate = false;
+  $("addKc").checked = false;
+  $("exportFormat").value = "csv";
+
+  document.body.classList.remove("include-comparison-hidden");
+
+  simTariffs.current = "connection";
+  simTariffs.target = "connection";
+  callTrackingProviderState.current = CALL_TRACKING_PROVIDERS[0];
+  callTrackingProviderState.target = CALL_TRACKING_PROVIDERS[0];
+  callTrackingSessionState.current = 5;
+  callTrackingSessionState.target = 5;
+
   clearKeys(rowDiscount);
   clearKeys(rowInclude);
-  clearKeys(qtys);
-  qtys.kcLicense = 0;
-  resetNumberQtys();
-  sipTrunkLineState.current = 5;
-  sipTrunkLineState.target = 5;
-  SIP_PARAMS.forEach((parameter) => {
-    sipQtys[parameter].current = 1;
-    sipQtys[parameter].target = 1;
-  });
-  profileQtys.current = 0;
-  profileQtys.target = 0;
-  $("feature").value = "";
-  $("feature")._resizeInput?.();
-  kcResetToDefaults();
-  if (product === "vats") {
-    applyDefaultProfile($("current").value, $("target").value);
-  }
-  update();
-};
+
+  governmentSelected.length = 0;
+  governmentExtraSelected.length = 0;
+  clearKeys(governmentNumberQty);
+  clearKeys(governmentNewNumberQty);
+  governmentStorageGb = 0.05;
+  governmentSipTrunkLines = 5;
+  resetGovernmentKcDefaults();
+
+  $("governmentStart").value = "";
+  $("governmentEnd").value = "";
+  $("governmentUsers").value = "";
+  $("governmentCalls").value = "";
+  $("governmentKcTariff").value = "start";
+  $("governmentFeature").value = "";
+  $("governmentFeature")._resizeInput?.();
+  $("governmentKcFeature").value = "";
+  $("governmentKcFeature")._resizeInput?.();
+
+  init();
+  kcInit();
+}
+
+$("clearServices").onclick = resetToDefaults;
 
 
 const scrollToTableTopButton = $("scrollToTableTop");
@@ -122,7 +148,50 @@ scrollToTableTopButton.onclick = () => {
 window.addEventListener("scroll", updateScrollToTableTop, { passive: true });
 window.addEventListener("resize", updateScrollToTableTop);
 
+const calculationFunctions = document.querySelector(".calculation-functions");
+const calculationFunctionsContent = calculationFunctions?.querySelector(".calculation-functions-content");
+
+if (calculationFunctions && calculationFunctionsContent) {
+  const summary = calculationFunctions.querySelector("summary");
+
+  summary?.addEventListener("click", (event) => {
+    event.preventDefault();
+
+    if (calculationFunctions.open) {
+      calculationFunctionsContent.style.height = "0px";
+      calculationFunctionsContent.style.paddingTop = "0";
+      calculationFunctionsContent.style.opacity = "0";
+
+      window.setTimeout(() => {
+        calculationFunctions.open = false;
+      }, 220);
+    } else {
+      calculationFunctions.open = true;
+
+      window.requestAnimationFrame(() => {
+        calculationFunctionsContent.style.height = "52px";
+        calculationFunctionsContent.style.paddingTop = "12px";
+        calculationFunctionsContent.style.opacity = "1";
+      });
+    }
+  });
+}
+
 init();
 kcInit();
 updateScrollToTableTop();
+
+function replayPageEnterAnimation() {
+  document.body.classList.remove("page-replay");
+  document.querySelectorAll(".card").forEach((card) => {
+    card.classList.remove("card-replay");
+  });
+  void document.body.offsetWidth;
+  document.body.classList.add("page-replay");
+  document.querySelectorAll(".card").forEach((card) => {
+    card.classList.add("card-replay");
+  });
+}
+
+window.addEventListener("pageshow", replayPageEnterAnimation);
 
