@@ -188,7 +188,7 @@ function render() {
     const licenseValue = (value) => {
       const parsed = isKcLicense && parseValue(value);
       return parsed
-        ? fmt(parsed.num * qtys.kcLicense) + " " + parsed.unit
+        ? fmt(parsed.num * (qtys.kcLicense ?? 0)) + " " + parsed.unit
         : value;
     };
     const pctC = discPct(key + "c"),

@@ -28,8 +28,8 @@ const KC_DATA = {
       },
       newValues: {
         start: "",
-        optimum: "2 700 руб./мес",
-        profi: "3 900 руб./мес",
+        optimum: "2 700 руб./мес.",
+        profi: "3 900 руб./мес.",
         corporation: "",
       },
     },
@@ -124,7 +124,7 @@ const KC_DATA = {
         corporation: "✓",
       },
       newValues: {
-        start: "1 700 руб./мес",
+        start: "✓",
         optimum: "",
         profi: "",
         corporation: "",
@@ -245,11 +245,11 @@ const KC_DATA = {
         corporation: "✓",
       },
       newValues: {
-        start: "",
-        optimum: "23 000 руб./мес.",
-        profi: "",
-        corporation: "",
-      },
+          start: "",
+          optimum: "23 000 руб./мес",
+          profi: "✓",
+          corporation: "✓",
+        },
     },
     {
       parameter: "Определение региона клиента",
